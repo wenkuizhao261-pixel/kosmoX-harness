@@ -302,6 +302,22 @@ body,
    Screen tabs and a pane header, none of which scroll — bounced the whole
    window a few points and sprang back, so fixed furniture did not feel fixed. */
 html,
+:root {
+  --kx-ui-font: Inter, system-ui, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --kx-prose-font: "Source Serif 4", Georgia, "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+}
+:root[data-typography="sans"] {
+  --kx-ui-font: "KosmoX Board Sans", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  --kx-prose-font: var(--kx-ui-font);
+}
+:root[data-typography="serif"] {
+  --kx-ui-font: "Source Serif 4", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", SimSun, Georgia, serif;
+  --kx-prose-font: var(--kx-ui-font);
+}
+:root[data-typography="system"] {
+  --kx-ui-font: system-ui, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --kx-prose-font: var(--kx-ui-font);
+}
 body {
   overflow: hidden;
   overscroll-behavior: none;
@@ -329,7 +345,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--kx-ui-font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

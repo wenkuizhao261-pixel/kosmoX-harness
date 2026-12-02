@@ -1,4 +1,6 @@
 {
+  "home": {
+    "conversations": "会話","myProjects":"マイプロジェクト","pinned":"固定済み","recent":"最近","thisYear":"今年","noPins":"固定したプロジェクトはありません。","noProjects":"プロジェクトはまだありません。"},
   "sidebar": {
     "collapse": "サイドバーを折りたたむ",
     "collapseTitle": "サイドバーを折りたたむ ({{shortcut}})",
@@ -168,13 +170,13 @@
     }
   },
   "commandPalette": {
-    "ariaLabel": "コマンドパレット",
-    "placeholder": "コマンドを入力…",
-    "noResults": "結果がありません。",
+    "ariaLabel": "クイックアクション",
+    "placeholder": "操作を検索…",
+    "noResults": "一致する操作はありません。",
     "actions": {
       "newSession": "新規セッション",
-      "analyzeData": "データを分析する（新しいワークフロー）",
-      "auditReport": "レポートを検証する（トレーサビリティレビュー）",
+      "analyzeData": "データを分析する",
+      "auditReport": "レポートの出典を確認する",
       "openNotebooks": "ノートブックを開く",
       "manageSkills": "スキルを管理",
       "openSettings": "設定を開く",

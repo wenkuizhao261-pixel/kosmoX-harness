@@ -153,7 +153,9 @@ impl CanvasStore {
         if !valid_page(page) {
             return Err("Invalid page.".into());
         }
-        let conn = self.connection()?;
+        let Some(conn) = self.read_connection()? else {
+            return Ok(json!({"pages":[],"frames":[]}));
+        };
         let exists:bool=conn.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_canvas_outputs')",[],|r|r.get(0)).map_err(err)?;
         if !exists {
             return Ok(json!({"pages":[],"frames":[]}));

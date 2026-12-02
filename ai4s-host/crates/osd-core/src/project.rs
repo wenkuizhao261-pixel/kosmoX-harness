@@ -745,6 +745,17 @@ pub fn recent_works(env:&Env, cursor:Option<&str>, limit:usize)->Result<serde_js
     Ok(json!({"schema":"kosmox.recent-works/1","entries":entries.into_iter().map(|(_,v)|v).collect::<Vec<_>>(),"unavailableOrPartial":partial,"nextCursor":next}))
 }
 
+/// Create a named Work only after the researcher submits its title on the project board.
+pub fn create_canvas_work(env: &Env, project: &str, title: &str) -> Result<serde_json::Value, String> {
+    let title = title.trim();
+    if title.is_empty() || title.chars().count() > 240 || title.chars().any(char::is_control) {
+        return Err("Enter a research title of 1 to 240 characters.".into());
+    }
+    let scope = research_service::Scope::open_project(env, project).map_err(|e| e.message.to_owned())?;
+    scope.invoke("work.create", serde_json::json!({"title": title}), "local-user")
+        .map_err(|e| e.message.to_owned())
+}
+
 fn research_paths(env: &Env, id: &str) -> Result<(PathBuf, PathBuf, PathBuf), String> {
     let base = base_workspace_dir(env)?;
     let stub = project_dir_by_id(&base, id).ok_or("Project unavailable")?;

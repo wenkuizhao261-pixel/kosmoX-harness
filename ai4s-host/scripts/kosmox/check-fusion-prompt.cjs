@@ -12,6 +12,7 @@ const {createHash} = require('node:crypto');
 const {spawn,spawnSync} = require('node:child_process');
 const {setTimeout:delay} = require('node:timers/promises');
 const {nativeWindow,closeOwnedWindow}=require('./native-smoke-window.cjs');
+const {projectEntry,workTools}=require('./work-navigation.cjs');
 const {chromium} = require(process.env.KOSMOX_PLAYWRIGHT || 'playwright-core');
 const root = path.resolve(__dirname,'../..');
 const exe = process.env.KOSMOX_PROMPT_EXE || path.join(root,'target/kosmox-canvas-session-fix/debug/ai4s-workbench.exe');
@@ -85,8 +86,8 @@ async function scenario(mode) {
     fs.writeFileSync(path.join(project.path,'signal.csv'),'freq,signal\n580,0.49\n585,0.88\n590,0.58\n');
     await page.goto(new URL('/',page.url()).href);
     if (await page.getByTestId('research-home-canvas').count()) {
-      await page.getByTestId('research-home-canvas').locator('[data-project-id="'+project.id+'"]').first().click();
-      await page.getByTestId('research-project-canvas').locator('[data-work-id="'+workId+'"]').first().click();
+      await projectEntry(page,project.id);
+      await workTools(page,workId);
     } else {
       await page.getByRole('button',{name:/continue this work|继续这项研究/i}).first().click();
     }
@@ -145,8 +146,8 @@ async function scenario(mode) {
     const toHome=page.getByTestId('canvas-shell-tools').locator('a[href="/"]');
     if(await toHome.count()){
       await toHome.click();
-      await page.getByTestId('research-home-canvas').locator('[data-project-id="'+project.id+'"]').first().click();
-      await page.getByTestId('research-project-canvas').locator('[data-work-id="'+workId+'"]').first().click();
+      await projectEntry(page,project.id);
+      await workTools(page,workId);
       await page.waitForURL('**/live/'+nativeId);
       await inner.locator('[data-kosmox-dim0-node="'+nodeId+'"]').waitFor({state:'visible',timeout:20000});
       assert.ok((await boardUrl()).includes('pageId=page-2'));

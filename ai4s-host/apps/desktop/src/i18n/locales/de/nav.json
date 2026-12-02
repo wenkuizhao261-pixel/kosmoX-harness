@@ -1,4 +1,6 @@
 {
+  "home": {
+    "conversations": "Unterhaltungen","myProjects":"Meine Projekte","pinned":"Angeheftet","recent":"Zuletzt","thisYear":"Dieses Jahr","noPins":"Keine angehefteten Projekte.","noProjects":"Noch keine Projekte."},
   "sidebar": {
     "collapse": "Seitenleiste einklappen",
     "collapseTitle": "Seitenleiste einklappen ({{shortcut}})",
@@ -170,13 +172,13 @@
     }
   },
   "commandPalette": {
-    "ariaLabel": "Befehlspalette",
-    "placeholder": "Befehl eingeben…",
-    "noResults": "Keine Ergebnisse.",
+    "ariaLabel": "Schnellaktionen",
+    "placeholder": "Aktion finden…",
+    "noResults": "Keine passende Aktion.",
     "actions": {
       "newSession": "Neue Sitzung",
-      "analyzeData": "Meine Daten analysieren (neuer Workflow)",
-      "auditReport": "Bericht prüfen (Nachvollziehbarkeitsprüfung)",
+      "analyzeData": "Meine Daten analysieren",
+      "auditReport": "Berichtsquellen prüfen",
       "openNotebooks": "Notebooks öffnen",
       "manageSkills": "Skills verwalten",
       "openSettings": "Einstellungen öffnen",

@@ -11,14 +11,14 @@ describe("CommandPalette", () => {
     const user = userEvent.setup();
     renderAt("/skills");
 
-    expect(screen.queryByPlaceholderText("Type a command…")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Find an action…")).not.toBeInTheDocument();
 
     await user.keyboard("{Meta>}k{/Meta}");
-    const input = await screen.findByPlaceholderText("Type a command…");
+    const input = await screen.findByPlaceholderText("Find an action…");
     expect(input).toBeInTheDocument();
 
-    await user.type(input, "audit");
-    expect(screen.getByText("Audit a report (traceability review)")).toBeInTheDocument();
+    await user.type(input, "sources");
+    expect(screen.getByText("Review report sources")).toBeInTheDocument();
     expect(screen.queryByText("Open notebooks")).not.toBeInTheDocument();
   });
 });

@@ -27,8 +27,8 @@ export default {
         error: token("--error"),
       },
       fontFamily: {
-        serif: ["'Source Serif 4'", "Georgia", "serif"],
-        sans: ["Inter", "system-ui", "sans-serif"],
+        serif: ["var(--kx-prose-font)"],
+        sans: ["var(--kx-ui-font)"],
         mono: ["'JetBrains Mono'", "ui-monospace", "monospace"],
       },
       borderRadius: {

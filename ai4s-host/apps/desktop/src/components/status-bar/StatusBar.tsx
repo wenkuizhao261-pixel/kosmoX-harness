@@ -295,7 +295,7 @@ function UsageRosterRow({ row, now }: { row: UsageRow; now: number }) {
  * sidebar block listing every figure at once costs permanent space for
  * something read occasionally.
  */
-export function StatusBar() {
+export function StatusBar({ className }: { className?: string } = {}) {
   const summary = useUsageStore((s) => s.summary);
   const refresh = useUsageStore((s) => s.refresh);
 
@@ -319,7 +319,7 @@ export function StatusBar() {
     <>
       <AwakeController />
       {rows.length > 0 && (
-        <div className="flex h-6 shrink-0 select-none items-center border-t border-border bg-surface px-3 text-xs">
+        <div className={cn("flex h-6 shrink-0 select-none items-center border-t border-border bg-surface px-3 text-xs", className)}>
           <UsageSegment rows={rows} />
         </div>
       )}

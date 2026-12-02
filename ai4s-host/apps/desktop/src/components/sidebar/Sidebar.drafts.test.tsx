@@ -1,9 +1,20 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Sidebar } from "./Sidebar";
+import { LiveSessionPage } from "@/app/routes/LiveSessionPage";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftLeafOf, selectActiveProjectId, useLayoutStore } from "@/lib/layout";
 import { draftKeyFor, openDraftScreen, useRuntimeStore } from "@/lib/runtime";
-import { openDirectory, renderAtDirectory as renderAt } from "@/test/render";
+import { renderAtDirectory as renderAt } from "@/test/render";
+
+// The full session directory remains available on the research tools surface.
+function renderSessionDirectory() {
+  return render(<MemoryRouter initialEntries={["/live"]}>
+    <div data-testid="workspace-directory"><Sidebar canvasDirectory={{action:"directory",serial:1}}/></div>
+    <Routes><Route path="/live/:sessionId?" element={<LiveSessionPage/>}/></Routes>
+  </MemoryRouter>);
+}
 
 const PROJECT = {
   id: "p1",
@@ -57,15 +68,14 @@ afterEach(() => useRuntimeStore.setState({ projects: [], sessions: [], currentId
 describe("new sessions show in the sidebar at once", () => {
   it("a project's new session gets a highlighted row in that project, and its Screen is named for it", async () => {
     const user = userEvent.setup();
-    renderAt("/live");
+    renderSessionDirectory();
     const rail = within(await screen.findByRole("complementary"));
 
     await user.click(await rail.findByRole("button", { name: "New session in BCI Trends" }));
 
     // The one on display is the project's (the empty launch Screen became a
     // new conversation of its own, in no project).
-    await screen.findByTestId("work-screen-toggle");
-    openDirectory();
+    await screen.findByRole("textbox", { name: "Ask anything" });
     const activeRail = within(screen.getByTestId("workspace-directory"));
     const row = (await activeRail.findAllByRole("button", { name: "New session" })).find(
       (b) => b.getAttribute("aria-current") === "page",
@@ -82,7 +92,7 @@ describe("new sessions show in the sidebar at once", () => {
   it("New asks where, with the project on display already chosen — Enter starts it there", async () => {
     const user = userEvent.setup();
     useLayoutStore.getState().setActiveProject("p1");
-    renderAt("/live");
+    renderSessionDirectory();
     const rail = within(await screen.findByRole("complementary"));
 
     await user.click(rail.getByRole("button", { name: "New" }));
@@ -100,13 +110,11 @@ describe("new sessions show in the sidebar at once", () => {
   it("New can start a session in no project, and doing it twice does not stack drafts", async () => {
     const user = userEvent.setup();
     useLayoutStore.getState().setActiveProject("p1");
-    renderAt("/live");
+    renderSessionDirectory();
     for (let i = 0; i < 2; i++) {
-      openDirectory();
       await user.click(within(screen.getByTestId("workspace-directory")).getByRole("button", { name: "New" }));
       await user.click(await screen.findByRole("option", { name: /^Default/ }));
     }
-    openDirectory();
     expect(selectActiveProjectId(useLayoutStore.getState())).toBe("");
     expect(draftScreens().filter((g) => g.projectId === "")).toHaveLength(1);
     expect(
@@ -116,7 +124,7 @@ describe("new sessions show in the sidebar at once", () => {
 
   it("Esc closes the question without starting anything", async () => {
     const user = userEvent.setup();
-    renderAt("/live");
+    renderSessionDirectory();
     const rail = within(await screen.findByRole("complementary"));
     const before = draftScreens().length;
     await user.click(rail.getByRole("button", { name: "New" }));
@@ -127,7 +135,7 @@ describe("new sessions show in the sidebar at once", () => {
   });
 
   it("the draft row hands over to the session its first send creates", async () => {
-    renderAt("/live");
+    renderSessionDirectory();
     const rail = within(await screen.findByRole("complementary"));
     act(() => {
       openDraftScreen("");

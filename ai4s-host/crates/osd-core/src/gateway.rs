@@ -578,7 +578,7 @@ pub fn shutdown(env: &Env, state: &GatewayState) {
 
 // ---- request handling -------------------------------------------------------
 
-/// Largest body any request may carry. Everything but an upload is small JSON.
+/// Default limit for small request bodies.
 const MAX_BODY: usize = 8 * 1024 * 1024;
 /// Largest file the web client may upload into a session folder. The body is
 /// held in memory while it is written, so this is a memory bound too; the
@@ -588,6 +588,8 @@ pub const MAX_UPLOAD: usize = 50 * 1024 * 1024;
 enum ParseError {
     Bad,
     TooLarge,
+    Unauthorized,
+    ReadOnly,
 }
 
 struct Request {
@@ -599,11 +601,11 @@ struct Request {
 }
 
 impl Request {
-    fn parse(stream: &TcpStream) -> Result<Request, ParseError> {
-        Self::parse_inner(stream).unwrap_or(Err(ParseError::Bad))
+    fn parse(stream: &TcpStream, ctx: &Ctx) -> Result<Request, ParseError> {
+        Self::parse_inner(stream, ctx).unwrap_or(Err(ParseError::Bad))
     }
 
-    fn parse_inner(stream: &TcpStream) -> Option<Result<Request, ParseError>> {
+    fn parse_inner(stream: &TcpStream, ctx: &Ctx) -> Option<Result<Request, ParseError>> {
         let mut reader = BufReader::new(stream.try_clone().ok()?);
         let mut line = String::new();
         reader.read_line(&mut line).ok()?;
@@ -634,17 +636,42 @@ impl Request {
                 headers.push((k, v));
             }
         }
-        // Guard against an oversized body claim; only an upload may be large.
         let upload = path == "/v1/fs/upload" || (path.starts_with("/v1/terminals/") && path.ends_with("/paste"));
-        let limit = if upload { MAX_UPLOAD } else { MAX_BODY };
+        let project_operation = path.strip_prefix("/v1/projects/")
+            .and_then(|rest| rest.trim_end_matches('/').split_once('/'))
+            .filter(|(id, _)| method == "POST" && !id.is_empty())
+            .map(|(_, operation)| operation);
+        let project_import = project_operation == Some("canvas/import");
+        let limit = match project_operation {
+            Some("canvas/import") => crate::project::canvas_store::PROJECT_MATERIAL_LIMIT,
+            Some("canvas/page") => 32 * 1024 * 1024 + 4096,
+            _ if upload => MAX_UPLOAD,
+            _ => MAX_BODY,
+        };
         if content_length > limit {
             return Some(Err(ParseError::TooLarge));
         }
-        let mut body = vec![0u8; content_length];
-        if content_length > 0 {
-            reader.read_exact(&mut body).ok()?;
+        let mut req = Request { method, path, query, headers, body: Vec::new() };
+        if project_import {
+            // Check write access before buffering a large project file.
+            if principal(&req, ctx).is_none() {
+                return Some(Err(ParseError::Unauthorized));
+            }
+            if ctx.read_only() {
+                return Some(Err(ParseError::ReadOnly));
+            }
+            let mut lengths = req.headers.iter().filter(|(key, _)| key == "content-length");
+            if lengths.next().and_then(|(_, value)| value.parse::<usize>().ok()).is_none()
+                || lengths.next().is_some() || req.header("transfer-encoding").is_some()
+            {
+                return Some(Err(ParseError::Bad));
+            }
         }
-        Some(Ok(Request { method, path, query, headers, body }))
+        if content_length > 0 {
+            req.body.resize(content_length, 0);
+            reader.read_exact(&mut req.body).ok()?;
+        }
+        Some(Ok(req))
     }
 
     fn header(&self, k: &str) -> Option<&str> {
@@ -657,10 +684,18 @@ impl Request {
 }
 
 fn handle(mut stream: TcpStream, ctx: Arc<Ctx>) {
-    let req = match Request::parse(&stream) {
+    let req = match Request::parse(&stream, &ctx) {
         Ok(r) => r,
         Err(ParseError::Bad) => {
             respond_json(&mut stream, 400, "{\"error\":\"bad request\"}");
+            return;
+        }
+        Err(ParseError::Unauthorized) => {
+            respond_json(&mut stream, 401, "{\"error\":\"unauthorized\"}");
+            return;
+        }
+        Err(ParseError::ReadOnly) => {
+            respond_json(&mut stream, 403, "{\"error\":\"token is read-only\"}");
             return;
         }
         Err(ParseError::TooLarge) => {
@@ -1375,6 +1410,8 @@ fn v1(stream: &mut TcpStream, req: &Request, ctx: &Ctx, rest: &str, who: &Princi
             Ok(list) => respond_json(stream, 200, &serde_json::to_string(&list).unwrap_or_else(|_| "[]".into())),
             Err(e) => respond_json(stream, 500, &err_json(&e)),
         },
+        ("GET" | "POST", ["projects", id, "canvas", operation]) =>
+            project_canvas_request(stream, req, ctx, id, operation),
         ("GET", ["projects", id, "research", "session-works"]) => match crate::project::session_works(&ctx.env,id,&req.query_get("runtime").unwrap_or_default(),&req.query_get("nativeId").unwrap_or_default()) {
             Ok(works)=>respond_json(stream,200,&serde_json::json!(works).to_string()),
             Err(_)=>respond_json(stream,404,&err_json("Project or session unavailable")),
@@ -3146,6 +3183,50 @@ fn err_json(msg: &str) -> String {
     serde_json::json!({ "error": msg }).to_string()
 }
 
+fn project_canvas_request(stream: &mut TcpStream, req: &Request, ctx: &Ctx, id: &str, operation: &str) {
+    use crate::project::canvas_store::CanvasStore;
+    use serde_json::{json, Value};
+    let Ok(store) = CanvasStore::open_project(&ctx.env, id) else {
+        return respond_json(stream, 404, &err_json("Project unavailable."));
+    };
+    let param = |name| req.query_get(name).ok_or_else(|| format!("Missing {name}."));
+    let result = (|| -> Result<Value, String> {
+        match (req.method.as_str(), operation) {
+            ("GET", "identity") => Ok(json!({"projectId":store.project_id(), "copyId":store.copy_id(), "boardKey":store.board_key()})),
+            ("GET", "pages") => Ok(json!(store.pages()?)),
+            ("GET", "page") => store.page(&param("pageId")?, req.query_get("revision").map(|r| r.parse()).transpose().map_err(|_| "Invalid revision.")?),
+            ("GET", "files") => Ok(json!(store.files()?)),
+            ("POST", "page") => {
+                let data: Value = serde_json::from_slice(&req.body).map_err(|_| "Invalid canvas document.")?;
+                let rev = data["expectedRevision"].as_u64().ok_or("Missing page revision.")?;
+                Ok(json!(store.save(&param("pageId")?, rev, &data["document"], data["requestId"].as_str())?))
+            }
+            ("POST", "register") => store.register_material(&param("path")?),
+            ("POST", "import") => store.import_material(&param("name")?, &req.body),
+            ("POST", "work") => {
+                let data: Value = serde_json::from_slice(&req.body).map_err(|_| "Invalid research title.")?;
+                crate::project::create_canvas_work(&ctx.env, id, data["title"].as_str().ok_or("Missing research title.")?)
+            }
+            _ => Err("Invalid project canvas operation.".into()),
+        }
+    });
+    if req.method == "GET" && operation == "material" {
+        let data = param("path").and_then(|path| match req.query_get("revision") {
+            Some(rev) => store.material_at(&path, &rev),
+            None if ctx.read_only() => store.read_workspace_material(&path),
+            None => store.material(&path),
+        });
+        return match data {
+            Ok(bytes) => respond(stream, 200, "application/octet-stream", &bytes),
+            Err(_) => respond_json(stream, 404, &err_json("Project material unavailable.")),
+        };
+    }
+    match result() {
+        Ok(data) => respond_json(stream, 200, &data.to_string()),
+        Err(message) => respond_json(stream, 400, &err_json(&message)),
+    }
+}
+
 fn spectrum_reply(stream: &mut TcpStream, result: Result<serde_json::Value, crate::project::spectra::Error>) {
     match result {
         Ok(data) => respond_json(stream, 200, &data.to_string()),
@@ -4330,6 +4411,50 @@ mod tests {
             on_settings: None,
         };
         (ctx, root)
+    }
+
+    #[test]
+    fn only_a_writable_project_import_receives_the_larger_body() {
+        use crate::project::canvas_store::PROJECT_MATERIAL_LIMIT;
+        use std::{io::Read, net::Shutdown, time::Duration};
+
+        let (ctx, root) = ctx_with_base("canvas-import-limit");
+        let project = crate::project::create_project(&ctx.env, "material limit").unwrap();
+        let endpoint = format!("/v1/projects/{}/canvas/import?name=measurement.csv", project.id);
+        let ctx = Arc::new(ctx);
+        let request = |path: &str, headers: &str, bytes: &[u8]| {
+            let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let addr = listener.local_addr().unwrap();
+            let handler = Arc::clone(&ctx);
+            let worker = std::thread::spawn(move || {
+                let (stream, _) = listener.accept().unwrap();
+                handle(stream, handler);
+            });
+            let mut client = TcpStream::connect(addr).unwrap();
+            client.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+            write!(client, "POST {path} HTTP/1.1\r\n{headers}\r\n\r\n").unwrap();
+            client.write_all(bytes).unwrap();
+            client.shutdown(Shutdown::Write).unwrap();
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            worker.join().unwrap();
+            response.split_whitespace().nth(1).unwrap().parse::<u16>().unwrap()
+        };
+        let auth = "Authorization: Bearer t";
+        let length = format!("Content-Length: {PROJECT_MATERIAL_LIMIT}");
+        assert_eq!(request(&endpoint, &length, &[]), 401);
+        ctx.shared.read_only.store(true, Ordering::Relaxed);
+        assert_eq!(request(&endpoint, &format!("{auth}\r\n{length}"), &[]), 403);
+        ctx.shared.read_only.store(false, Ordering::Relaxed);
+        assert_eq!(request(&endpoint, &format!("{auth}\r\nContent-Length: {}", PROJECT_MATERIAL_LIMIT + 1), &[]), 413);
+        assert_eq!(request(&endpoint, &format!("{auth}\r\nContent-Length: invalid"), &[]), 400);
+        assert_eq!(request("/v1/projects", &format!("{auth}\r\nContent-Length: {}", MAX_BODY + 1), &[]), 413);
+        assert_eq!(request("/v1/fs/upload", &format!("{auth}\r\nContent-Length: {}", MAX_UPLOAD + 1), &[]), 413);
+        let payload = vec![b'x'; MAX_BODY + 1];
+        assert_eq!(request(&endpoint, &format!("{auth}\r\nContent-Length: {}", payload.len()), &payload), 200);
+        assert_eq!(std::fs::read(Path::new(&project.path).join("measurement.csv")).unwrap(), payload);
+        drop(ctx);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

@@ -1,0 +1,44 @@
+.board { position:relative; display:flex; flex-direction:column; width:100%; height:100%; min-height:0; min-width:0; overflow:hidden; container-type:inline-size;
+  --project-rail-top:calc(var(--kx-overlay-top,0px) + 42px);
+  --project-start:calc(var(--kx-overlay-left,0px) + 12px);
+  --project-width:calc(100% - var(--kx-overlay-left,0px) - var(--kx-overlay-right,0px) - 24px); }
+.stage { position:relative; flex:1; min-height:0; }
+.freePage,.overview { position:absolute; inset:0; }
+.freePage[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
+.overview { background:var(--kx-canvas-paper,var(--bg)); }
+.overviewOpen { position:absolute; z-index:4; top:calc(var(--project-rail-top) + 40px); inset-inline-start:var(--project-start); font:inherit; font-size:13px; max-width:var(--project-width); }
+.overviewOpen:not(:focus) { width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.board[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
+.board iframe { width:100%; height:100%; display:block; border:0; }
+.tools, .picker, .message {
+  position:absolute; z-index:3; color:var(--text); background:var(--kx-glass-fill,var(--surface));
+  border:1px solid var(--kx-glass-edge,var(--border)); border-radius:var(--kx-floating-radius,12px);
+  backdrop-filter:blur(var(--kx-glass-blur,12px)); box-shadow:var(--kx-glass-shadow,var(--kx-sheet-shadow)); font: 13px/1.45 var(--kx-ui-font,system-ui);
+}
+.tools { position:absolute; top:var(--project-rail-top); inset-inline-start:var(--project-start); display:flex; align-items:center; gap:2px; flex-wrap:wrap; padding:3px 4px; border-radius:14px; max-width:var(--project-width); }
+.tools button { display:inline-flex; align-items:center; gap:4px; }
+.tools select { max-width:190px; min-width:0; }
+.addGroup {position:relative;}
+.addMenu {position:absolute; top:calc(100% + 7px); inset-inline-start:0; padding:4px; min-width:170px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--kx-sheet-shadow);}
+.addMenu button {width:100%; text-align:start;}
+.tools label { display:flex; align-items:center; gap:5px; }
+.tools button,.tools select,.picker button,.message button { background:transparent; border:0; color:inherit; padding:6px 8px; border-radius:8px; cursor:pointer; }
+.tools :is(select,button):focus-visible,.picker button:focus-visible { outline:2px solid currentColor; }
+.tools button:enabled:hover,.picker button:hover,.message button:hover { background:var(--kx-control-hover,var(--surface-2)); }
+.tools button:disabled,.tools select:disabled { opacity:.5; cursor:default; }
+.picker { inset-inline-start:var(--project-start); top:calc(var(--project-rail-top) + 45px); max-height:48%; width:min(360px,var(--project-width)); overflow:auto; display:grid; padding:6px; }
+.picker button { text-align:start; overflow-wrap:anywhere; }
+.message { top:calc(var(--project-rail-top) + 48px); inset-inline-start:var(--project-start); padding:7px 12px; max-width:min(460px,var(--project-width)); overflow-wrap:anywhere; }
+.hint { position:absolute; top:50%; left:calc((100% + var(--kx-overlay-left,0px) - var(--kx-overlay-right,0px)) / 2); transform:translate(-50%,-50%); background:var(--kx-glass-fill,var(--surface)); color:var(--muted); padding:8px 14px; border-radius:12px; pointer-events:none; text-align:center; }
+.cover { position:absolute; inset:0; z-index:2; cursor:grab; touch-action:none; }
+.originalKeys { position:absolute; z-index:3; top:calc(var(--project-rail-top) + 45px); inset-inline-start:var(--project-start); }
+.originalKeys:not(:focus-within) { width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.originalKeys button { display:block; padding:6px 10px; color:var(--text); background:var(--surface); }
+.tools svg { vertical-align:middle; }
+@container(max-width:790px) {
+  .tools select { max-width:140px; }
+  .tools>button:not(:focus-visible) { width:29px; padding:6px; overflow:hidden; white-space:nowrap; font-size:0; }
+}
+@container(max-width:585px) {
+  .tools button,.tools select { padding:5px; }
+}

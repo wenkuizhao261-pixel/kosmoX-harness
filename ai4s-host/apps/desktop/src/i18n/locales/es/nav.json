@@ -1,4 +1,6 @@
 {
+  "home": {
+    "conversations": "Conversaciones","myProjects":"Mis proyectos","pinned":"Fijados","recent":"Recientes","thisYear":"Este año","noPins":"No hay proyectos fijados.","noProjects":"Todavía no hay proyectos."},
   "sidebar": {
     "collapse": "Contraer barra lateral",
     "collapseTitle": "Contraer barra lateral ({{shortcut}})",
@@ -170,13 +172,13 @@
     }
   },
   "commandPalette": {
-    "ariaLabel": "Paleta de comandos",
-    "placeholder": "Escribe un comando…",
-    "noResults": "Sin resultados.",
+    "ariaLabel": "Acciones rápidas",
+    "placeholder": "Buscar una acción…",
+    "noResults": "No hay acciones que coincidan.",
     "actions": {
       "newSession": "Nueva sesión",
-      "analyzeData": "Analizar mis datos (nuevo flujo de trabajo)",
-      "auditReport": "Auditar un informe (revisión de trazabilidad)",
+      "analyzeData": "Analizar mis datos",
+      "auditReport": "Revisar las fuentes del informe",
       "openNotebooks": "Abrir cuadernos",
       "manageSkills": "Gestionar habilidades",
       "openSettings": "Abrir configuración",

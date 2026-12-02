@@ -48,6 +48,11 @@
   --kx-sheet-label:
     "KosmoX Board Label", var(--kx-sheet-font);
 }
+:root[data-typography]:not([data-typography="default"]) {
+  --kx-sheet-font: var(--kx-ui-font);
+  --kx-sheet-prose: var(--kx-prose-font);
+  --kx-sheet-label: var(--kx-ui-font);
+}
 [data-theme="dark"] {
   --kx-canvas-paper: #222428;
   --kx-sheet-paper: color-mix(in srgb, var(--surface) 95%, #ffffff);

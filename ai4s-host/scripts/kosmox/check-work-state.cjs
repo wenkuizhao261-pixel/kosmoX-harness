@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {projectEntry, workTools} = require("./work-navigation.cjs");
 const { spawnSync } = require("node:child_process");
 
 module.exports = async function verifyWorkState({
@@ -45,14 +46,8 @@ print(w)`;
   const work = result.stdout.trim();
   async function enterFromHome() {
     await page.goto(new URL("/", page.url()).href);
-    await page
-      .getByTestId("research-home-canvas")
-      .locator('[data-project-id="' + project.id + '"]')
-      .click();
-    await page
-      .getByTestId("research-project-canvas")
-      .locator('[data-work-id="' + work + '"]')
-      .click();
+    await projectEntry(page, project.id);
+    await workTools(page, work);
     const host = page
       .getByTestId("work-view-workspace")
       .filter({ visible: true })

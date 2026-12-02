@@ -43,6 +43,13 @@
       "out": "Zoom out",
       "reset": "Reset"
     },
+    "typography": {
+      "title": "Typeface",
+      "default": "KosmoX default",
+      "sans": "Humanist sans",
+      "serif": "Editorial serif",
+      "system": "System font"
+    },
     "fontSize": {
       "title": "Font size",
       "description": "Only affects conversation content",

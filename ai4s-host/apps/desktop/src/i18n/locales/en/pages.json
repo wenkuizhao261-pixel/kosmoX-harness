@@ -1,4 +1,22 @@
 {
+  "projectBoard": {
+    "switchConversation": "Switch project conversation", "draft": "Conversation draft", "sessionUnavailable": "This conversation is unavailable in this project.",
+    "research": "Project research", "free": "Project canvas", "back": "Return to project canvas",
+    "create": "New research", "question": "Research question",
+    "missingWork": "This research is unavailable in this project.",
+    "chatError": "The conversation could not open. Your project canvas is still available.",
+    "createError": "Could not create this research. Check the title and try again.",
+    "workTools": "Open research workbench"
+  },
+  "home": {
+    "welcome": "Welcome to KosmoX",
+    "question": "What would you like to investigate?",
+    "scope": "Project for this draft",
+    "draft": "Open in a research draft",
+    "resume": "Continue conversation",
+    "previous": "Previous work",
+    "next": "Next work"
+  },
   "research": {
     "stepEnded": "Research step closed",
     "stepStarted": "Research step started",

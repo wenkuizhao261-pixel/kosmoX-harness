@@ -209,7 +209,7 @@ export function HistoryPage() {
   const empty = !loading && rows.length === 0;
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div aria-label={t("history.pageHeading")} role="region" className="h-full overflow-y-auto">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
         <div className="flex items-start gap-3">
           <h1 className="min-w-0 flex-1 font-serif text-2xl leading-tight text-text">
@@ -297,7 +297,7 @@ export function HistoryPage() {
                           />
                         ) : (
                           <button
-                            onClick={() => open(s.id)}
+                            onClick={() => open(s.id, s)}
                             className="min-w-0 flex-1 truncate text-left text-sm text-text outline-none hover:underline"
                           >
                             {s.title}

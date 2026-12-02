@@ -1,11 +1,10 @@
 .section {
-  margin: 24px 0 0;
-  border: 1px solid var(--kx-sheet-edge);
-  border-radius: var(--kx-sheet-radius);
-  background: var(--kx-sheet-paper);
-  box-shadow: var(--kx-sheet-shadow);
+  margin: 16px 0 0;
+  border: 1px solid var(--pref-line,var(--border));
+  border-radius: 14px;
+  background: var(--surface);
   color: var(--text);
-  font-family: var(--kx-sheet-font);
+  font-family: inherit;
 }
 .header {
   display: flex;
@@ -27,9 +26,9 @@
   min-width: 0;
   background-color: var(--kx-control-fill);
   color: var(--text);
-  border: 1px solid var(--kx-sheet-edge);
-  border-radius: 6px;
-  font-family: var(--kx-sheet-font);
+  border: 1px solid var(--pref-line,var(--border));
+  border-radius: 9px;
+  font-family: inherit;
   font-size: 13px;
   line-height: 1.35;
 }

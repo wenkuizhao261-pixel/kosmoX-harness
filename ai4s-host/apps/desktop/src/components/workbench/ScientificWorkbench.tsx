@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Bot, PanelRightClose } from "lucide-react";
+import { Bot, PanelLeftClose } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCompactWidth } from "@/lib/useCompactWidth";
 import { useDragDivider } from "@/lib/useDragDivider";
@@ -23,7 +23,7 @@ function loadAgentWidth(): number {
     const saved = Number(localStorage.getItem("kosmox.workbench.agentWidth"));
     if (saved >= 300 && saved <= 680) return saved;
   } catch { /* The default also works in a private web context. */ }
-  return 390;
+  return 372;
 }
 
 /** The research view and the native conversation keep independent scroll and
@@ -41,10 +41,21 @@ export function ScientificWorkbench({
     setWidth(next);
     try { localStorage.setItem("kosmox.workbench.agentWidth", String(next)); } catch { /* optional */ }
   };
-  const clamp = (next: number) => Math.max(300, Math.min(next, 680, (frame.current?.clientWidth || 960) * .55));
+  const widthLimit = () => Math.min(680, (frame.current?.clientWidth || 1360) / 2);
+  const clamp = (next: number) => Math.max(300, Math.min(next, widthLimit()));
   const { dragValue, handleProps } = useDragDivider({
     value: width,
-    compute: ({ x }) => clamp((frame.current?.getBoundingClientRect().right ?? x + width) - x),
+    compute: ({ x }) => {
+      const el = frame.current;
+      if (!el) return width;
+      const bounds = el.getBoundingClientRect();
+      // Account for application zoom. The divider sits at the outer edge of
+      // the floating sheet, 16 CSS pixels from the workspace origin.
+      const scale = bounds.width / (el.clientWidth || bounds.width);
+      const rtl = getComputedStyle(el).direction === "rtl";
+      const distance = rtl ? bounds.right - x : x - bounds.left;
+      return clamp(distance / (scale || 1) - 16);
+    },
     onCommit: commitWidth,
   });
 
@@ -56,7 +67,7 @@ export function ScientificWorkbench({
 
   const agentOpen = narrow ? surface === "agent" : !agentCollapsed;
   return (
-    <div className={css.frame} data-agent-open={agentOpen} style={{ "--agent-width": (dragValue ?? width) + "px" } as CSSProperties} ref={frame} data-testid="scientific-workbench">
+    <div className={css.frame} data-agent-open={agentOpen} data-compact={narrow} style={{ "--agent-width": (dragValue ?? width) + "px" } as CSSProperties} ref={frame} data-testid="scientific-workbench">
       <section className={css.workspace} aria-label={t("workbench.workspace")}>
         {content}
       </section>
@@ -69,10 +80,12 @@ export function ScientificWorkbench({
       <aside className={css.agent} data-testid="work-agent-panel" hidden={!agentOpen}
         aria-label={t("workbench.agent")}>
         {!narrow && <div {...handleProps} className={css.divider} tabIndex={0} role="separator" aria-orientation="vertical"
-          aria-label={t("workbench.resizeAgent")} aria-valuemin={300} aria-valuemax={680} aria-valuenow={Math.round(dragValue ?? width)}
+          aria-label={t("workbench.resizeAgent")} aria-valuemin={300} aria-valuemax={widthLimit()} aria-valuenow={Math.round(clamp(dragValue ?? width))}
           onKeyDown={(e) => {
             if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-            e.preventDefault(); commitWidth(clamp(width + (e.key === "ArrowLeft" ? 24 : -24)));
+            e.preventDefault();
+            const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+            commitWidth(clamp(clamp(width) + ((e.key === "ArrowRight") !== rtl ? 24 : -24)));
           }}/>}
         <header className={css.banner}>
           <span className={css.agentIcon}><Bot size={16} strokeWidth={1.6}/></span>
@@ -80,7 +93,7 @@ export function ScientificWorkbench({
           {agentNeedsInput && <span className={css.attention}/>}
           <button className={css.restore} data-testid="work-agent-hide" onClick={() => {
             setAgentCollapsed(true); setSurface("workspace");
-          }} aria-label={t("workbench.hideAgent")} title={t("workbench.hideAgent")}><PanelRightClose size={15}/></button>
+          }} aria-label={t("workbench.hideAgent")} title={t("workbench.hideAgent")}><PanelLeftClose size={16}/></button>
         </header>
           {children}
       </aside>

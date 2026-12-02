@@ -25,9 +25,9 @@ describe("ProjectsPage", () => {
       ],
     });
     renderAt("/projects");
-    // Scope to the page's main region — the sidebar also lists project names.
+    // Scope to the resource view — the sidebar also lists project names.
     await screen.findByPlaceholderText("Search projects");
-    const page = within(screen.getByRole("main"));
+    const page = within(screen.getByTestId("resource-canvas"));
 
     // Both projects render; the imported one carries the source folder name.
     expect(page.getByText("Alpha")).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("ProjectsPage", () => {
     });
     renderAt("/projects");
     await screen.findByPlaceholderText("Search projects");
-    const page = within(screen.getByRole("main"));
+    const page = within(screen.getByTestId("resource-canvas"));
 
     // The row button and its context-menu trigger share the name; the row is first.
     fireEvent.click(page.getAllByRole("button", { name: "视频总结" })[0]);
@@ -77,7 +77,7 @@ describe("ProjectsPage", () => {
     });
     renderAt("/projects");
     await screen.findByPlaceholderText("Search projects");
-    const page = within(screen.getByRole("main"));
+    const page = within(screen.getByTestId("resource-canvas"));
     fireEvent.click(page.getAllByRole("button", { name: "Alpha" })[0]);
     fireEvent.click(page.getByText("first pass"));
 

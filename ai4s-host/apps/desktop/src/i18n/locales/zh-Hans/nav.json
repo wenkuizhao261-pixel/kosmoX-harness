@@ -1,4 +1,6 @@
 {
+  "home": {
+    "conversations": "会话","myProjects":"我的项目","pinned":"已固定","recent":"最近","thisYear":"今年","noPins":"暂无固定项目","noProjects":"暂无项目"},
   "canvasResources": {"drag":"拖动以移动此视图","view":"画布视野","in":"放大","out":"缩小","fit":"恢复画布视野"},
   "canvasShell": {
     "directory": "工作区目录",
@@ -174,13 +176,14 @@
     }
   },
   "commandPalette": {
-    "ariaLabel": "命令面板",
-    "placeholder": "输入命令…",
-    "noResults": "无结果。",
+    "prompts": {"audit":"请用 kx-research-review 核对这份报告的出处，检查数值与图表是否能追溯到原始材料，并说明哪些结论可以复核。如果有多份报告，先问我审查哪一份。","analyze":"请分析选中的数据，给出主要结果和对应依据。如果还不能确定材料，先问我使用哪一份。"},
+    "ariaLabel": "快捷操作",
+    "placeholder": "查找操作…",
+    "noResults": "没有匹配的操作。",
     "actions": {
       "newSession": "新建会话",
-      "analyzeData": "分析我的数据（新建工作流）",
-      "auditReport": "审查报告（溯源性审查）",
+      "analyzeData": "分析我的数据",
+      "auditReport": "审查报告来源",
       "openNotebooks": "打开笔记本",
       "manageSkills": "管理技能",
       "openSettings": "打开设置",

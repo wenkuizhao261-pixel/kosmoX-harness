@@ -4,6 +4,10 @@ import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { materialSheets, type BoardSheet } from "@/lib/boardTable";
+import { projectBoardCall } from "@/lib/projectBoardApi";
+import { projectSlide } from "@/lib/canvasRepresentation";
+import { projectReferenceSize } from "@/lib/projectBoardMaterial";
+import { ProjectOriginalReader } from "./ProjectOriginalReader";
 
 type Range = Record<string, unknown>;
 type Choose = (range: Range | null) => void;
@@ -16,6 +20,7 @@ export type TraceRow = {
   truncated?: boolean;
 };
 type Binding = {
+  mime?: string;
   path?: string;
   revision?: string;
   objectId?: string;
@@ -254,9 +259,9 @@ function Reader({
   el: ReaderElement;
   b: Binding;
   projectId: string;
-  workId: string;
+  workId?: string;
   choose: Choose;
-  hold: () => void;
+  hold?: () => void;
   open?: () => void;
 }) {
   const { t } = useTranslation("session");
@@ -276,37 +281,58 @@ function Reader({
   const path = b.path,
     rev = b.revision,
     nodeText = el.kxText;
+  const deferredSize = workId ? undefined : projectReferenceSize(b.mime);
+  const [pdfUrl, setPdfUrl] = useState("");
+  const [deck, setDeck] = useState<ArrayBuffer|null>(null);
+  const [slide, setSlide] = useState<{position:number;count:number;url:string}>();
+  const [slideAt, setSlideAt] = useState(1);
   useEffect(() => {
     let live = true;
+    let objectUrl: string | undefined;
+    setPdfUrl("");
+    setDeck(null); setSlide(undefined); setSlideAt(1);
     setData({});
     setPicked(false);
-    if (!b.sessionId && path && rev) {
-      if (nodeText !== undefined) setData({ text: nodeText });
-      else
-        void invoke<ArrayBuffer>("canvas_material_revision_read", {
-          projectId,
-          workId,
-          path,
-          revision: rev,
-        })
-          .then(async (bytes) =>
-            /\.(csv|tsv|xlsx)$/i.test(path)
+    if (deferredSize === undefined && !b.sessionId && path && rev) {
+      if (nodeText !== undefined && workId) setData({ text: nodeText });
+      else {
+        const args = {projectId, path, revision:rev};
+        const read = workId ? invoke<ArrayBuffer>("canvas_material_revision_read",{...args,workId})
+          : projectBoardCall<ArrayBuffer>("canvas_project_material_revision_read",args);
+        void read.then(async bytes => {
+            if (!workId && /\.pdf$/i.test(path)) {
+              if(live) {objectUrl=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})); setPdfUrl(objectUrl);}
+              return {};
+            }
+            if (!workId && /\.pptx$/i.test(path)) {
+              if(live)setDeck(bytes);
+              return {};
+            }
+            return /\.(csv|tsv|xlsx)$/i.test(path)
               ? { sheets: await materialSheets(bytes, path) }
-              : {
-                  text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-                },
-          )
+              : {text: new TextDecoder("utf-8", { fatal: true }).decode(bytes)};
+          })
           .then((result) => {
             if (live) setData(result);
           })
           .catch((e) => {
             if (live) setData({ error: String(e) });
           });
+      }
     }
     return () => {
       live = false;
+      if(objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [projectId, workId, path, rev, nodeText, b.sessionId]);
+  }, [projectId, workId, path, rev, nodeText, b.sessionId, deferredSize]);
+  useEffect(()=>{
+    if(!deck)return;
+    let live=true;
+    void projectSlide(deck,slideAt).then(result=>{
+      if(live)setSlide({...result,position:slideAt});
+    }).catch(e=>{if(live)setData({error:String(e)});});
+    return ()=>{live=false;};
+  },[deck,slideAt]);
   useEffect(() => {
     // Native board listens on its canvas host. Keep a wheel inside the material, including at its edge.
     const wheel = (e: WheelEvent) => {
@@ -341,8 +367,23 @@ function Reader({
           {b.rows?.length}/{b.totalRows ?? b.rows?.length}
         </button>
       )}
-      {data.error ? (
+      {deferredSize !== undefined && path && rev ? (
+        <ProjectOriginalReader key={projectId + ":" + path + ":" + rev} projectId={projectId} path={path} revision={rev} size={deferredSize} choose={chooseRange}/>
+      ) : data.error ? (
         <p role="alert">{data.error}</p>
+      ) : pdfUrl ? (
+        <object type="application/pdf" data={pdfUrl} aria-label={path} style={{width:"100%",height:"100%"}}>
+          <a href={pdfUrl} download={path?.split("/").pop()}>{path}</a>
+        </object>
+      ) : slide ? (
+        <>
+          <div className="kx-reader-tools">
+            <button disabled={slideAt<=1} aria-label={t("projectCanvas.previousSlide")} onClick={()=>setSlideAt(x=>x-1)}>‹</button>
+            <span>{slide.position} / {slide.count}</span>
+            <button disabled={slideAt>=slide.count} aria-label={t("projectCanvas.nextSlide")} onClick={()=>setSlideAt(x=>x+1)}>›</button>
+          </div>
+          <img alt={path} src={slide.url} style={{objectFit:"contain",maxHeight:"85%",width:"100%"}}/>
+        </>
       ) : b.rows ? (
         folded ? null : (
           <Trace rows={b.rows} choose={chooseRange} />
@@ -371,7 +412,7 @@ function Reader({
       ) : (
         <span>…</span>
       )}
-      {picked && (
+      {picked && hold && (
         <button
           type="button"
           className="kx-reader-tools"
@@ -398,9 +439,9 @@ export function BoardMaterialReaders({
   frame: RefObject<HTMLIFrameElement>;
   ready: boolean;
   projectId: string;
-  workId: string;
+  workId?: string;
   post: (m: Record<string, unknown>) => void;
-  hold: () => void;
+  hold?: () => void;
   open?: (binding: Binding) => void;
 }) {
   const [mounts, setMounts] = useState<ReaderElement[]>([]);

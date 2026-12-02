@@ -17,6 +17,6 @@ export function renderAtDirectory(path: string) {
 
 export function openDirectory() {
   if (!screen.queryByTestId("workspace-directory")) {
-    fireEvent.click(screen.getByTestId("canvas-shell-tools").querySelector<HTMLButtonElement>('[aria-controls="workspace-directory"]')!);
+    fireEvent.click(screen.getByTestId("workspace-nav-toggle"));
   }
 }

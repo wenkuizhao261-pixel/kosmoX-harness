@@ -79,7 +79,6 @@ import { MemoryCard } from "@/components/settings/MemoryCard";
 import { AwakeSegment, HostsSegment, PortsSegment, ResourceSegment } from "@/components/status-bar/SystemSegments";
 import { Row, Section, Switch } from "@/components/settings/Section";
 import { SettingsCanvas } from "@/components/settings/SettingsCanvas";
-import { ResourceCanvas } from "@/components/workbench/ResourceCanvas";
 import canvasSettings from "@/components/settings/CanvasSettings.module.css";
 import { isDesktopOnlySection, resolveSection } from "@/components/settings/sections";
 import { chipCls, inputCls, selectCls } from "@/components/settings/inputCls";
@@ -100,7 +99,7 @@ import {
   IconPersonalizationOutlineMedium,
 } from "@/components/icons/dsh";
 import appearanceCss from "@/components/settings/Appearance.module.css";
-import { CONTENT_FONT_MAX, CONTENT_FONT_MIN, THEME_VARIANTS, type Theme } from "@/lib/store";
+import { CONTENT_FONT_MAX, CONTENT_FONT_MIN, THEME_VARIANTS, TYPOGRAPHIES, type Theme, type Typography } from "@/lib/store";
 
 /** Appearance cubes in DSH's order (Light, Dark, System), with this app's
  *  warm palette beside light. */
@@ -153,8 +152,7 @@ export function SettingsPage() {
     window.addEventListener(SETTINGS_CHANGED, bump);
     return () => window.removeEventListener(SETTINGS_CHANGED, bump);
   }, []);
-  if (!section) return <SettingsCanvas/>;
-  return <ResourceCanvas kind="settings" key={section}><SettingsPageContent key={revision} /></ResourceCanvas>;
+  return <SettingsCanvas section={section}><SettingsPageContent key={`${section ?? "general"}-${revision}`} /></SettingsCanvas>;
 }
 
 function SettingsPageContent() {
@@ -162,6 +160,8 @@ function SettingsPageContent() {
   const section = resolveSection(useParams().section);
   const theme = useUiStore((s) => s.theme);
   const contentFontSize = useUiStore((s) => s.contentFontSize);
+  const typography = useUiStore((s) => s.typography);
+  const setTypography = useUiStore((s) => s.setTypography);
   const setContentFontSize = useUiStore((s) => s.setContentFontSize);
   const setTheme = useUiStore((s) => s.setTheme);
   // Warm and dark each come in a few variants; the picker shows the ones of
@@ -909,9 +909,9 @@ function SettingsPageContent() {
   if (isGatewayWeb && isDesktopOnlySection(section)) {
     return (
       <div className={canvasSettings.board}>
-        <div className="mx-auto max-w-2xl px-4 pb-16 pt-4 sm:px-8">
+        <div className={canvasSettings.document}>
           <Link className={canvasSettings.crumb} to="/settings">‹ {t("nav:sidebar.settings")}</Link>
-          <h1 className="font-serif text-2xl text-text">{t(`nav.${section}`)}</h1>
+          <h1>{t(`nav.${section}`)}</h1>
           <p className="mt-4 text-[13px] leading-relaxed text-muted">{t("nav.desktopOnly")}</p>
         </div>
       </div>
@@ -925,7 +925,7 @@ function SettingsPageContent() {
     <div className={canvasSettings.board} data-testid="settings-section-view">
       <div className={canvasSettings.document}>
         <Link className={canvasSettings.crumb} to="/settings">‹ {t("nav:sidebar.settings")}</Link>
-        <h1 className="font-serif text-2xl text-text">{t(`nav.${section}`)}</h1>
+        <h1>{t(`nav.${section}`)}</h1>
 
         {isTauri && section === "general" && (
           <Section title={t("nav:status.awake.title")}><AwakeSegment /></Section>
@@ -2232,6 +2232,16 @@ function SettingsPageContent() {
                 <span className={appearanceCss.unit}>{t("appearance.fontSize.unit")}</span>
               </div>
             </div>
+            <Row title={t("appearance.typography.title")}
+              control={
+                <select value={typography} onChange={(e) => setTypography(e.target.value as Typography)}
+                  aria-label={t("appearance.typography.title")} className={chipCls()}>
+                  {TYPOGRAPHIES.map((preset) => (
+                    <option key={preset} value={preset}>{t(`appearance.typography.${preset}`)}</option>
+                  ))}
+                </select>
+              }
+            />
             <Row title={t("language.label")}
               control={
                 <select

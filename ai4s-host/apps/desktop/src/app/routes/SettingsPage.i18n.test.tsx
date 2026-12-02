@@ -2,7 +2,9 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderAt } from "@/test/render";
-import { useUiStore } from "@/lib/store";
+import { render } from "@testing-library/react";
+import { ThemeProvider } from "@/app/providers/ThemeProvider";
+import { initialTypography, useUiStore } from "@/lib/store";
 import { useRuntimeStore } from "@/lib/runtime";
 import { shippedLocales } from "@/i18n/config";
 
@@ -22,16 +24,36 @@ describe("Settings language selector", () => {
   });
 });
 
+describe("Appearance typeface", () => {
+  it("applies the chosen preset and restores it independently of the conversation size", async () => {
+    render(<ThemeProvider>{null}</ThemeProvider>);
+    renderAt("/settings/appearance");
+    const control = await screen.findByRole("combobox", {name: "Typeface"});
+    const size = useUiStore.getState().contentFontSize;
+    const previous = useUiStore.getState().typography;
+    const user = userEvent.setup();
+    await user.selectOptions(control, "serif");
+    expect(control).toHaveValue("serif");
+    expect(document.documentElement.dataset.typography).toBe("serif");
+    expect(initialTypography()).toBe("serif");
+    expect(useUiStore.getState().contentFontSize).toBe(size);
+    await user.selectOptions(control, previous);
+  });
+});
+
 describe("Settings page strings (i18n)", () => {
-  it("opens the settings atlas and retains the general preferences on their focused route", async () => {
-    const home = renderAt("/settings");
-    expect(await screen.findByTestId("settings-canvas")).toBeInTheDocument();
-    home.unmount();
-    renderAt("/settings/general");
+  it("opens on General, switches categories in place and links back to research", async () => {
+    renderAt("/settings");
+    const rail = within(await screen.findByTestId("settings-categories"));
+    expect(rail.getByRole("link", {name: "General"})).toHaveAttribute("aria-current", "page");
+    expect(rail.getByRole("link", {name: "Back to app"})).toHaveAttribute("href", "/");
     expect(await screen.findByRole("heading", { level: 1, name: "General" })).toBeInTheDocument();
-    expect(screen.getByText("Workspace")).toBeInTheDocument();
+    expect(screen.getByRole("heading", {level: 2, name: "Workspace"})).toBeInTheDocument();
     expect(screen.getByText("available in the desktop app")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", {name: /Settings/}).some(el => el.getAttribute("href") === "/settings")).toBe(true);
+    await userEvent.click(rail.getByRole("link", { name: "Appearance" }));
+    expect(await screen.findByRole("heading", {level: 1, name: "Appearance"})).toBeInTheDocument();
+    expect(screen.getByRole("combobox", {name: "Language"})).toBeVisible();
+    expect(within(screen.getByTestId("settings-categories")).getByRole("link", {name: "Appearance"})).toHaveAttribute("aria-current", "page");
   });
 
   it("renders each section's own title and disconnected-runtime prompt", async () => {

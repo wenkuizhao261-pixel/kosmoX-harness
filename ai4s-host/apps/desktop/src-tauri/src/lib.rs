@@ -200,6 +200,12 @@ pub fn run() {
         .manage(terminal::TerminalState::default())
         .manage(acp::AcpState::default())
         .manage(agent_accounts::AccountsState::default())
+        .manage(work_canvas::CanvasDrops::default())
+        .on_webview_event(|view, event| {
+            if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                work_canvas::observe_drop(view.app_handle(), view.window().label(), paths);
+            }
+        })
         .setup(|app| {
             // Every core call needs this, so nothing else may run before it.
             app.manage(EnvState(build_env(app.handle())?));
@@ -226,6 +232,9 @@ pub fn run() {
         // some machines (tao only re-applies it from drawRect). Re-pin on the
         // events that cover launch, resize, and the in-app theme switch.
         .on_window_event(|_window, _event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = _event {
+                work_canvas::observe_drop(_window.app_handle(), _window.label(), paths);
+            }
             #[cfg(target_os = "macos")]
             if matches!(
                 _event,
@@ -279,6 +288,18 @@ pub fn run() {
             project::project_session_works,
             project::recent_research_works,
             project::project_scientific_job,
+            work_canvas::canvas_project_identity,
+            work_canvas::project_canvas_create_work,
+            work_canvas::canvas_project_page_load,
+            work_canvas::canvas_project_page_list,
+            work_canvas::canvas_project_page_save,
+            work_canvas::canvas_project_material_list,
+            work_canvas::canvas_project_material_read,
+            work_canvas::canvas_project_material_revision_read,
+            work_canvas::canvas_project_material_import,
+            work_canvas::canvas_project_material_upload,
+            work_canvas::canvas_project_material_register,
+            work_canvas::canvas_project_material_import_dropped,
             work_canvas::canvas_page_load,
             work_canvas::canvas_page_list,
             work_canvas::canvas_page_save,

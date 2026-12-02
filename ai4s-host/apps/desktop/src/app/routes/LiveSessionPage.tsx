@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PanelsTopLeft } from "lucide-react";
 import workChrome from "@/components/workbench/ScientificWorkbench.module.css";
-import { useRuntimeStore } from "@/lib/runtime";
-import { findLeaf, leaves, recentScreens, useLayoutStore } from "@/lib/layout";
+import { draftKeyFor, openDraftScreen, useRuntimeStore } from "@/lib/runtime";
+import { researchToolsEntry, researchToolsPath } from "@/lib/researchToolsRoute";
+import { findLeaf, leaves, recentScreens, selectActiveProjectId, useLayoutStore } from "@/lib/layout";
 import { projectIdForGroup } from "@/lib/projectScope";
 import { useIsMobile } from "@/lib/useIsMobile";
 import { cn } from "@/lib/cn";
+import { type PaneLeaf } from "@/lib/layout";
 import { Leaf, PaneTree } from "@/components/session/PaneTree";
 import { GroupTabs } from "@/components/session/GroupTabs";
 import { EmptyGroup } from "@/components/session/EmptyGroup";
@@ -68,6 +70,8 @@ export function LiveSessionPage() {
   const params = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const tools = researchToolsEntry(location);
+  const draftProject = useRuntimeStore(s => !params.sessionId && tools ? s.projects.find(p => p.id === tools.researchProjectId) : undefined);
 
   const tree = useLayoutStore((s) => s.tree);
   const groups = useLayoutStore((s) => s.groups);
@@ -126,19 +130,28 @@ export function LiveSessionPage() {
   // than duplicating it into the focused one; otherwise bind it onto the focused
   // pane. Read fresh layout state so this reacts only to real URL changes.
   const urlId = params.sessionId ?? null;
-  useEffect(() => {
-    // A bare "/live" names no session, so it says nothing about any pane. It is
-    // where every launch lands (the index route redirects here), and binding
-    // that "nothing" onto the focused pane turned the restored conversation
-    // into a new draft on every relaunch. Whoever wants a draft makes one
-    // before navigating here (/new, /clear, "New").
-    if (!urlId) return;
+  useLayoutEffect(() => {
     const st = useLayoutStore.getState();
+    if (!urlId) {
+      if (draftProject) {
+        // A direct research draft link also works without an existing Screen.
+        const leaf = openDraftScreen(draftProject.id, draftProject.path);
+        useRuntimeStore.getState().aimDraft(draftKeyFor(leaf), draftProject.path);
+      } else if (!st.tree) {
+        const projectId = selectActiveProjectId(st);
+        const runtime = useRuntimeStore.getState();
+        const project = runtime.projects.find(p => p.id === projectId);
+        const leaf = openDraftScreen(projectId, project?.path);
+        if (project) runtime.aimDraft(draftKeyFor(leaf), project.path);
+      }
+      return;
+    }
     const leaf = st.tree && st.focusedLeafId ? findLeaf(st.tree, st.focusedLeafId) : null;
-    if (leaf?.sessionId === urlId) return;
+    const isConversation = (pane: PaneLeaf) => pane.sessionId === urlId && !pane.artifact && !pane.content;
+    if (leaf && isConversation(leaf)) return;
     // Already shown in the ACTIVE group → just focus that pane.
     if (st.tree) {
-      const inActive = leaves(st.tree).find((l) => l.sessionId === urlId);
+      const inActive = leaves(st.tree).find(isConversation);
       if (inActive) {
         st.focusLeaf(inActive.id);
         return;
@@ -148,7 +161,7 @@ export function LiveSessionPage() {
     // group and focus it, rather than clobbering the active group's pane.
     for (const g of st.groups) {
       if (g.id === st.activeGroupId || !g.tree) continue;
-      const hit = leaves(g.tree).find((l) => l.sessionId === urlId);
+      const hit = leaves(g.tree).find(isConversation);
       if (hit) {
         st.setActiveGroup(g.id);
         st.focusLeaf(hit.id);
@@ -160,8 +173,9 @@ export function LiveSessionPage() {
       st.reset(urlId);
       return;
     }
-    st.bindSession(st.focusedLeafId, urlId);
-  }, [urlId]);
+    if (leaf?.content || leaf?.artifact) st.openInNewGroup(urlId, selectActiveProjectId(st));
+    else st.bindSession(st.focusedLeafId, urlId);
+  }, [urlId, draftProject?.id, draftProject?.path]);
 
   // focus → URL: reflect the focused session in the address bar (switching
   // panes, or a draft's first send binding a new id). Only ever navigates TO a
@@ -170,8 +184,12 @@ export function LiveSessionPage() {
   // single-pane page avoided by reading the param directly). Draft transitions
   // (/new, /clear) navigate to "/live" explicitly where they happen. Push (not
   // replace) so a new conversation adds a history entry (Back works).
+  const previousDraft = useRef<string | null>(null);
   useEffect(() => {
-    if (!focusedSid) return;
+    if (!focusedSid) {
+      previousDraft.current = focusedLeafId;
+      return;
+    }
     // The effect above may have just moved the focus in this same commit (a
     // link to a session other than the restored layout's): this render's
     // value is then stale, and following it sent the address — and the link —
@@ -179,10 +197,18 @@ export function LiveSessionPage() {
     const st = useLayoutStore.getState();
     const now = st.tree && st.focusedLeafId ? findLeaf(st.tree, st.focusedLeafId)?.sessionId : null;
     if (now !== focusedSid) return;
-    const want = `/live/${focusedSid}`;
-    if (location.pathname !== want) navigate(want);
+    const want = "/live/" + encodeURIComponent(focusedSid);
+    if (location.pathname !== want) {
+      if (!urlId && tools) {
+        // Keep the Work on first send, but never carry it to an unrelated pane.
+        if (!draftProject) return;
+        const sameDraft = previousDraft.current === focusedLeafId;
+        navigate(sameDraft ? researchToolsPath(focusedSid, tools) : want);
+      } else navigate(want);
+    }
+    previousDraft.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusedSid]);
+  }, [focusedSid, focusedLeafId]);
 
   // Load history for every OTHER visible pane (the focused one loads via
   // openSession). Without this a restored/tiled background pane shows a skeleton
@@ -296,7 +322,7 @@ export function LiveSessionPage() {
   }
   // The original screen manager is still available, including all its actions
   // and keyboard navigation. It floats above a single Work, opening on demand.
-  const floatScreens=!!focusedLeaf && !focusedLeaf.content && !focusedLeaf.artifact && tree && leaves(tree).length===1;
+  const floatScreens=!!tools && !!focusedLeaf && !focusedLeaf.content && !focusedLeaf.artifact && tree && leaves(tree).length===1;
   return (
     <div className="relative flex h-full min-w-0 flex-col">
       {floatScreens ? <div className={workChrome.screenControls}>

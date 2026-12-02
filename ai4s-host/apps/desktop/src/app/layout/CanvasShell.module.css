@@ -29,6 +29,7 @@
 .tools :is(a,button):is(:hover,:focus-visible,[aria-current="page"]) {background:var(--kx-control-hover); color:var(--text);}
 .tools :is(a,button):focus-visible {outline:2px solid var(--kx-control-ring); outline-offset:1px;}
 .directory {flex:1; min-width:0; min-height:0; outline:none;}
+.navigation[hidden] { display:none; }
 .directory :global(.sidebar-surface) {background:transparent; border:0; font-family:var(--kx-sheet-font);}
 .shell[data-navigation="collapsed"] .navigation {inset-block-end:auto; width:40px;}
 .shell[data-navigation="collapsed"] .tools {flex-direction:column; gap:2px; padding:4px;}
@@ -39,3 +40,202 @@
 .shell[data-compact="true"] {--kx-nav-gap:6px;}
 .shell[data-compact="true"][data-navigation="collapsed"] .navigation {width:36px;}
 .shell[data-compact="true"][data-navigation="collapsed"] .tools {padding:2px;}
+
+.workHeader {
+  position: relative;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: var(--kx-work-bar);
+  flex: none;
+  padding: 0 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--kx-sheet-font);
+}
+.shell[data-work-surface] { --kx-work-bar: 52px; }
+.shell[data-work-surface][data-overlay-titlebar] { --kx-work-bar: max(52px, calc(48px / var(--zoom))); }
+.shell[data-work-surface]:not([data-project-navigation]) .content { margin-inline-start: 0; }
+.shell[data-work-surface]:not([data-project-navigation]) .navigation {
+  inset: calc(var(--kx-work-bar) + 6px) auto auto 16px;
+  width: min(300px, calc(100% - 32px));
+  height: min(650px, calc(100% - var(--kx-work-bar) - 20px));
+  border-color: color-mix(in srgb, var(--text) 14%, var(--surface));
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 6px 28px color-mix(in srgb, var(--text) 13%, transparent);
+  padding: 6px 0;
+}
+.shell[data-work-surface]:not([data-project-navigation]) .backdrop {
+  inset-block-start: var(--kx-work-bar);
+  background: transparent;
+}
+.menuButton,.headerActions > :is(button,a) {
+  inline-size: 34px;
+  block-size: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--text);
+}
+.menuButton {
+  inline-size: 42px;
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--text) 13%, var(--surface));
+}
+.menuButton:is(:hover,[aria-expanded="true"]),.headerActions > :is(a,button):hover {
+  background: color-mix(in srgb, var(--text) 10%, var(--surface));
+}
+.projectTitle {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.projectTitle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.headerSpace { flex: 1; align-self: stretch; }
+.headerActions { display: flex; align-items: center; gap: 3px; }
+.workHeader :is(a,button):focus-visible { outline: 2px solid var(--kx-control-ring); outline-offset: 2px; }
+@media(max-width: 640px) {
+  .workHeader { padding: 0 8px; gap: 8px; }
+  .headerActions { gap: 0; }
+  .shell[data-work-surface]:not([data-project-navigation]) .navigation { inset-inline-start: 8px; width: min(300px,calc(100% - 16px)); }
+}
+
+.shell[data-project-navigation], .shell[data-settings-surface] {
+  --kx-home-bg: color-mix(in srgb, var(--text) 4.5%, var(--surface));
+  --kx-home-line: color-mix(in srgb, var(--text) 15%, var(--surface));
+  --kx-home-header: 50px;
+  background: var(--kx-home-bg);
+}
+.homeHeader {
+  height: var(--kx-home-header); flex: none; position: relative; z-index: 22;
+  display: flex; align-items: center; gap: 8px; padding: 0 16px;
+  color: var(--text); background: var(--kx-home-bg);
+}
+.homeToggle {
+  display:grid; place-items:center; width:32px; height:32px;
+  color:var(--muted); border-radius:50%;
+}
+.homeToggle:hover {background:var(--surface-2);color:var(--text);}
+.homeToggle:focus-visible {outline:2px solid var(--kx-control-ring);}
+.shell[data-project-navigation] {
+  --kx-nav-width: clamp(236px, 17.8vw, 350px);
+  --kx-nav-gap: 10px;
+  --kx-nav-safe: calc(var(--kx-nav-width) + var(--kx-nav-gap) * 2);
+}
+.shell[data-project-navigation] .navigation {
+  inset-block-start: calc(var(--kx-home-header) + 6px); inset-block-end: 8px;
+  width: var(--kx-nav-width); border-radius: 17px; border-color: var(--kx-home-line);
+  background: color-mix(in srgb,var(--text) 8%,var(--surface)); box-shadow:none;
+  overflow:visible;
+}
+.shell[data-project-navigation][data-navigation="collapsed"] .content,
+.shell[data-project-navigation][data-compact="true"] .content,
+.shell[data-settings-surface] .content {margin-inline-start:0;}
+.shell:is([data-project-navigation],[data-settings-surface])[data-overlay-titlebar] {--kx-home-header:max(50px,calc(48px / var(--zoom)));}
+.shell[data-project-navigation][data-compact="true"] {--kx-nav-width:min(300px,calc(100vw - 32px));}
+.shell[data-settings-surface] .navigation {
+  inset:calc(var(--kx-home-header) + 4px) auto auto 12px; width:min(286px,calc(100% - 24px));
+  height:min(630px,calc(100% - var(--kx-home-header) - 14px));
+}
+.shell:is([data-project-navigation],[data-settings-surface]) .backdrop { inset-block-start:var(--kx-home-header); }
+.shell[data-settings-surface] .backdrop { background: transparent; }
+@media (max-width: 640px) {
+  .homeHeader {padding:0 10px;}
+}
+
+/* Geometry in viewport coordinates is shared with the canvas, including its fit-to-view control. */
+@property --kx-overlay-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --kx-overlay-top {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.identity { display: contents; }
+.shell[data-work-surface] {
+  --kx-overlay-gap: 10px;
+  --kx-overlay-top: calc(var(--kx-work-bar) + var(--kx-overlay-gap) * 2);
+  --kx-glass-fill: color-mix(in srgb, var(--surface) 80%, transparent);
+  --kx-glass-edge: color-mix(in srgb, var(--text) 17%, transparent);
+  --kx-glass-blur: 16px;
+  --kx-glass-shadow: 0 3px 14px rgb(17 24 32 / 8%), inset 0 1px 0 rgb(255 255 255 / 27%);
+}
+.shell[data-work-surface][data-navigation="expanded"][data-compact="false"] {
+  --kx-overlay-left: calc(var(--kx-nav-width) + var(--kx-overlay-gap) * 2);
+}
+/* The standalone research tools sheet has its own maximum width. */
+.shell[data-work-surface]:not([data-project-navigation])[data-navigation="expanded"][data-compact="false"] {
+  --kx-overlay-left: calc(300px + var(--kx-overlay-gap) * 2);
+}
+.shell[data-work-surface] > .surface { position:absolute; inset:0; }
+.shell[data-work-surface] .content { position:absolute; inset:0; margin:0; }
+.shell[data-work-surface] :is(.homeHeader, .workHeader) {
+  position:absolute; inset:var(--kx-overlay-gap) var(--kx-overlay-gap) auto;
+  height:var(--kx-work-bar); padding:0; gap:8px;
+  pointer-events:none; background:transparent;
+}
+.shell[data-work-surface] .identity,
+.shell[data-work-surface] .homeHeader > nav,
+.shell[data-work-surface] .headerActions,
+.shell[data-work-surface] .canvasStatus,
+.shell[data-work-surface][data-navigation="expanded"] .navigation {
+  color:var(--text); background:var(--kx-glass-fill); border:1px solid var(--kx-glass-edge);
+  box-shadow:var(--kx-glass-shadow);
+  -webkit-backdrop-filter:blur(var(--kx-glass-blur)); backdrop-filter:blur(var(--kx-glass-blur));
+}
+.shell[data-work-surface] .identity,
+.shell[data-work-surface] .homeHeader > nav,
+.shell[data-work-surface] .headerActions {
+  display:flex; align-items:center; flex:none;
+  border-radius:16px; padding:3px 6px; pointer-events:auto;
+}
+.shell[data-work-surface] .identity { flex:0 1 auto; min-width:0; gap:6px; padding-inline:10px 6px; }
+.shell[data-work-surface] .identity :is(a,button) { position:relative; }
+.shell[data-work-surface] .identity .menuButton { width:32px; border:0; background:transparent; }
+.shell[data-work-surface] .identity .projectTitle {padding-inline-end:4px;}
+.shell[data-work-surface][data-navigation="expanded"] .navigation {
+  inset:var(--kx-overlay-top) auto var(--kx-overlay-gap) var(--kx-overlay-gap);
+  height:auto; border-radius:17px;
+}
+.shell[data-work-surface]:has(> .canvasStatus) .navigation {
+  inset-block-end:calc(38px + var(--kx-overlay-gap));
+}
+.shell[data-work-surface] .canvasStatus {
+  position:absolute; z-index:18;
+  inset:auto auto var(--kx-overlay-gap) var(--kx-overlay-gap);
+  inline-size:max-content; max-inline-size:calc(100% - var(--kx-overlay-gap) * 2);
+  height:auto; min-height:27px; padding:1px 5px; border-radius:12px;
+}
+.shell[data-work-surface] .canvasStatus > button {min-width:0; overflow:hidden;}
+:global([data-theme="dark"]) .shell[data-work-surface] {
+  --kx-glass-fill:color-mix(in srgb, var(--surface) 84%, transparent);
+  --kx-glass-edge:color-mix(in srgb, var(--text) 22%, transparent);
+  --kx-glass-shadow:0 4px 18px rgb(0 0 0 / 23%), inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+@media(max-width:640px) {
+  .shell[data-work-surface] {--kx-overlay-gap:6px;}
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .shell[data-work-surface], :global([data-theme="dark"]) .shell[data-work-surface] { --kx-glass-fill: var(--surface); }
+}
+@media(prefers-reduced-transparency:reduce), (prefers-contrast:more) {
+  .shell[data-work-surface], :global([data-theme="dark"]) .shell[data-work-surface] {
+    --kx-glass-fill: var(--surface); --kx-glass-edge:var(--text); --kx-glass-blur:0px; --kx-glass-shadow:none;
+  }
+}
+@media(forced-colors:active) {
+  .shell[data-work-surface], :global([data-theme="dark"]) .shell[data-work-surface] {
+    --kx-glass-fill: Canvas; --kx-glass-edge:CanvasText; --kx-glass-blur:0px; --kx-glass-shadow:none;
+  }
+}

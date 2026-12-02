@@ -16,7 +16,7 @@ use crate::runtime::workspace_dir;
 pub struct PreviewState(Mutex<Option<(u16, String)>>);
 
 /// Percent-decode a URL path (%XX and '+' are the only forms we accept).
-fn percent_decode(s: &str) -> String {
+pub(crate) fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

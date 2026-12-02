@@ -41,7 +41,7 @@ export interface ResearchMaterial {
 export type ResearchEvidence = { locator?: string } & (
   | { kind: "material"; material_id: string; revision: string; name: string }
   | { kind: "run"; run_id: string }
-  | { kind: "step"; step_id: string; revision: number; title: string }
+  | { kind: "step"; step_id: string; revision: number; title: string; check_id?: string }
 );
 export interface ResearchChange {
   change_id: string;
@@ -53,6 +53,8 @@ export interface ResearchChange {
   previous_change_id?: string;
   next_step_id?: string;
   actor: string;
+  session_ref?: {runtime: string; native_id: string};
+  turn_ref?: string;
   source_author?: string;
   source_at: string;
   recorded_at: string;

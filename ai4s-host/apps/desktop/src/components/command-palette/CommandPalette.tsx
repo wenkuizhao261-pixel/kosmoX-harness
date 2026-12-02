@@ -13,8 +13,9 @@ import {
 } from "lucide-react";
 import { useUiStore } from "@/lib/store";
 import { openDraftScreen, useRuntimeStore } from "@/lib/runtime";
-import { DEFAULT_PROJECT, useLayoutStore } from "@/lib/layout";
+import { DEFAULT_PROJECT } from "@/lib/layout";
 import { useIsMobile } from "@/lib/useIsMobile";
+import { useSettingsOrigin } from "@/lib/settingsOrigin";
 
 interface Action {
   id: string;
@@ -23,10 +24,7 @@ interface Action {
   run: () => void;
 }
 
-const workflowPrompts = {
-  analyze: "Analyze the data file I added to the workspace. Explore it, run the analysis, and save a figure and report backed by the observed results. Ask which file to use if more than one is available.",
-  audit: "Use kx-research-review to check sources in my report. Resolve citations, trace reported values, and compare the figures to their generating code. Ask which document to check if more than one is available.",
-};
+type Workflow = "analyze" | "audit";
 
 export function CommandPalette() {
   const { t } = useTranslation("nav");
@@ -34,6 +32,8 @@ export function CommandPalette() {
   const setOpen = useUiStore((s) => s.setPaletteOpen);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const navigate = useNavigate();
+  const origin = useSettingsOrigin();
+  const readOnly = useRuntimeStore(s => s.webReadOnly);
   // A phone shows one pane, so there is no Screen to open.
   const newPaneAllowed = !useIsMobile();
 
@@ -56,19 +56,24 @@ export function CommandPalette() {
 
   const close = () => setOpen(false);
 
-  // Start a new session and send a workflow prompt, then reveal that session.
-  // Its own Screen and pane, like every other "new session" entry — the pane the
-  // user was reading stays put.
-  const runWorkflow = async (workflow: keyof typeof workflowPrompts) => {
+  function runWorkflow(workflow: Workflow) {
     close();
-    const layout = useLayoutStore.getState();
-    // A workflow's session lands in a dated folder, so its Screen is Default's.
-    const leafId = newPaneAllowed ? layout.openInNewGroup(null, DEFAULT_PROJECT) : null;
-    useRuntimeStore.getState().startDraft();
-    const id = await useRuntimeStore.getState().sendPrompt(workflowPrompts[workflow]);
-    if (id && leafId) layout.bindSession(leafId, id);
-    if (id) navigate(`/live/${id}`);
-  };
+    if (readOnly) return;
+    if (/^\/projects\/[^/]+\/?$/.test(origin.pathname)) {
+      const query = new URLSearchParams(origin.search);
+      query.set("compose", workflow);
+      navigate({pathname:origin.pathname, search:query.toString(), hash:origin.hash}, {state:origin.state});
+      return;
+    }
+    if (/^\/live(?:\/|$)/.test(origin.pathname)) {
+      navigate({pathname:origin.pathname, search:origin.search, hash:origin.hash}, {state:origin.state});
+    } else {
+      openDraftScreen(DEFAULT_PROJECT);
+      useRuntimeStore.getState().startDraft();
+      navigate("/live");
+    }
+    useUiStore.getState().setComposerDraft(t(workflow==="audit" ? "commandPalette.prompts.audit" : "commandPalette.prompts.analyze"));
+  }
 
   const actions: Action[] = [
     { id: "new", label: t("commandPalette.actions.newSession"), icon: <Plus size={16} />, run: () => { if (newPaneAllowed) openDraftScreen(DEFAULT_PROJECT); useRuntimeStore.getState().startDraft(); navigate("/live"); close(); } },
@@ -101,7 +106,7 @@ export function CommandPalette() {
             <Command.Empty className="px-3 py-6 text-center text-sm text-muted">
               {t("commandPalette.noResults")}
             </Command.Empty>
-            {actions.map((a) => (
+            {actions.filter(a => !readOnly || !["new","analyze","review"].includes(a.id)).map((a) => (
               <Command.Item
                 key={a.id}
                 value={a.label}

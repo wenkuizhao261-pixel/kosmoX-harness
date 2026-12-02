@@ -27,7 +27,7 @@ export const routes: RouteObject[] = [
       { path: "files", element: <ResourceCanvas key="files" kind="files"><FilesPage /></ResourceCanvas> },
       { path: "runs", element: <ResourceCanvas key="runs" kind="runs"><RunsPage /></ResourceCanvas> },
       { path: "projects", element: <ResourceCanvas key="projects" kind="projects"><ProjectsPage /></ResourceCanvas> },
-      { path: "history", element: <ResourceCanvas key="history" kind="history"><HistoryPage /></ResourceCanvas> },
+      { path: "history", element: <HistoryPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "settings/:section", element: <SettingsPage /> },
       { path: "*", element: <NotFound /> },

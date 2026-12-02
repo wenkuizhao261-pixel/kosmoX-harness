@@ -1,4 +1,7 @@
 .board {
+  --atlas-card: var(--kx-sheet-paper);
+  --atlas-line: color-mix(in srgb, var(--text) 12%, var(--atlas-card));
+  --atlas-muted: color-mix(in srgb, var(--text) 62%, var(--atlas-card));
   position: relative;
   isolation: isolate;
   height: 100%;
@@ -7,13 +10,14 @@
   overflow: hidden;
   color: var(--text);
   background: var(--kx-canvas-paper);
-  font-family: var(--kx-sheet-font);
+  font-family: var(--kx-ui-font);
 }
 .paper {
   position: absolute;
   inset: 0;
   pointer-events: none;
   user-select: none;
+  opacity: .64;
 }
 .scroll {
   position: absolute;
@@ -23,41 +27,43 @@
 }
 .page {
   box-sizing: border-box;
-  width: min(100%, 1180px);
+  width: min(100%, 1080px);
   margin-inline: auto;
-  padding: clamp(44px, 7vh, 84px) clamp(22px, 4vw, 68px) 54px;
+  padding: clamp(24px, 5vh, 58px) clamp(18px, 4vw, 52px) 54px;
+}
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px clamp(18px, 2.5vw, 32px);
+}
+.masthead h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
 }
 .trail {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--muted);
+  color: var(--atlas-muted);
   font-size: 12px;
   line-height: 1.3;
-  margin: 0 0 12px;
+  border-inline-end: 1px solid var(--atlas-line);
+  padding-inline-end: 14px;
 }
 .trail a:hover {
   color: var(--text);
 }
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin: 0 0 24px;
-}
-.heading h1 {
-  margin: 0;
-  font: 600 clamp(26px, 3vw, 38px) / 1.18 var(--kx-sheet-prose);
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
-}
-.page button,
-.page a,
-.page summary {
+.board :is(button, a, summary) {
   touch-action: manipulation;
 }
-.page :is(button, a, summary):focus-visible {
+.board :is(button, a, summary):focus-visible {
   outline: 2px solid var(--kx-control-ring);
   outline-offset: 2px;
 }
@@ -67,11 +73,11 @@
   justify-content: center;
   gap: 6px;
   flex: none;
-  min-height: 31px;
-  border: 1px solid var(--kx-sheet-edge);
-  border-radius: 6px;
-  background: var(--kx-control-fill);
-  padding: 5px 10px;
+  min-height: 34px;
+  border: 1px solid var(--atlas-line);
+  border-radius: 999px;
+  background: var(--atlas-card);
+  padding: 5px 13px;
   color: var(--text);
   font-size: 12px;
 }
@@ -80,39 +86,41 @@
 }
 .lead {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 22px;
-  padding: clamp(18px, 2.4vw, 32px);
-  margin-bottom: 20px;
-  border: 1px solid var(--kx-sheet-edge);
-  border-radius: var(--kx-sheet-radius);
-  background: var(--kx-sheet-paper);
-  box-shadow: var(--kx-sheet-shadow);
+  padding: clamp(22px, 3vw, 40px);
+  margin-bottom: 16px;
+  border: 1px solid var(--atlas-line);
+  border-radius: 22px;
+  background: var(--atlas-card);
 }
 .leadCopy {
   min-width: 0;
+  max-width: min(100%, 76ch);
 }
 .context {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--muted);
+  color: var(--atlas-muted);
   font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .lead h2 {
-  margin: 9px 0 0;
-  font: 600 clamp(22px, 2.5vw, 30px) / 1.25 var(--kx-sheet-prose);
-  letter-spacing: -0.04em;
+  margin: 17px 0 0;
+  font-size: clamp(23px, 2.3vw, 34px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
 .lead p {
-  margin: 9px 0 0;
+  margin: 12px 0 0;
   font-size: 14px;
-  line-height: 1.55;
-  color: var(--text);
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--text) 85%, var(--atlas-card));
   overflow-wrap: anywhere;
 }
 .primary {
@@ -121,8 +129,8 @@
   justify-content: center;
   gap: 9px;
   border: 1px solid transparent;
-  border-radius: 7px;
-  padding: 8px 13px;
+  border-radius: 999px;
+  padding: 9px 16px;
   background: var(--text);
   color: var(--surface);
   font-size: 13px;
@@ -146,38 +154,41 @@
 }
 .section {
   min-width: 0;
-  border: 1px solid var(--kx-sheet-edge);
-  background: var(--kx-sheet-paper);
-  box-shadow: var(--kx-sheet-shadow);
-  border-radius: var(--kx-sheet-radius);
-  padding: 0 17px 7px;
+  border: 1px solid var(--atlas-line);
+  background: var(--atlas-card);
+  border-radius: 18px;
+  padding: 0 18px 8px;
 }
 .listHeader {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 51px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--atlas-line);
 }
 .listHeader > svg {
   flex: none;
-  color: var(--muted);
+  color: var(--atlas-muted);
 }
 .listHeader h2 {
-  font: 600 16px/1.3 var(--kx-sheet-prose);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
   margin: 0;
 }
 .listHeader > span {
-  font: 12px/1 var(--kx-sheet-font);
-  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  color: var(--atlas-muted);
 }
 .listHeader button,
 .textAction,
 .more {
   background: transparent;
   border: 0;
-  color: var(--muted);
-  font: 12px/1.2 var(--kx-sheet-font);
+  color: var(--atlas-muted);
+  font-family: inherit;
+  font-size: 12px;
   padding: 6px 0;
 }
 .listHeader button {
@@ -199,8 +210,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 3px;
-  text-align: left;
+  padding: 12px 5px;
+  text-align: start;
   border: 0;
   border-bottom: 1px solid var(--border-faint);
   background: transparent;
@@ -226,14 +237,19 @@
   text-overflow: ellipsis;
 }
 .rowBody strong {
-  font: 500 14px/1.4 var(--kx-sheet-font);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 .rowBody small,
 .meta,
 .empty,
 .footnote {
-  font: 12px/1.5 var(--kx-sheet-font);
-  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--atlas-muted);
 }
 .meta {
   max-width: 25%;
@@ -252,8 +268,11 @@
   gap: 5px;
   margin-inline-end: 14px;
 }
+.lead .footnote,
 .footnote {
   margin: 10px 0;
+  color: var(--atlas-muted);
+  font-size: 12px;
 }
 .utilities {
   margin-top: 19px;
@@ -293,22 +312,31 @@
   .columns {
     grid-template-columns: 1fr;
   }
-  .lead {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 14px;
-  }
   .page {
-    padding: 45px 18px 34px;
+    padding: 16px 16px 34px;
   }
 }
 .board {
   container: structured / inline-size;
 }
-@media (max-width: 560px) {
-  .heading {
-    margin-bottom: 17px;
-    gap: 8px;
+@container structured (max-width: 560px) {
+  .masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 15px 16px 0;
+  }
+  .trail {
+    grid-column: 1 / -1;
+    border: 0;
+  }
+  .masthead h1 {
+    font-size: 16px;
+  }
+  .lead {
+    gap: 16px;
+    border-radius: 17px;
+    padding: 20px 16px;
   }
   .meta {
     max-width: 20%;

@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -32,7 +32,8 @@ import {
 } from "@/lib/runtime";
 import { findLeaf, useLayoutStore } from "@/lib/layout";
 import { projectIdForPath } from "@/lib/projectScope";
-import { createdResearchScope } from "@/lib/draftResearchScope";
+import { researchToolsEntry, researchToolsPath } from "@/lib/researchToolsRoute";
+import { createdResearchScope, registerDraftResearchScope } from "@/lib/draftResearchScope";
 import { ScientificWorkbench, type WorkbenchSurface } from "@/components/workbench/ScientificWorkbench";
 import { WorkViewWorkspace } from "@/components/workbench/WorkViewWorkspace";
 import type { WorkView } from "@/components/workbench/workViewState";
@@ -171,6 +172,8 @@ export function SessionView({
    *  the way back, because forcing that layout mid-commit is what makes a switch
    *  feel heavy (measured: it doubled the React phase). */
   laidOut = true,
+  conversationOnly = false,
+  onDockSessionChange,
 }: {
   sessionId: string | null;
   leafId: string;
@@ -181,6 +184,9 @@ export function SessionView({
   onClose?: () => void;
   visible?: boolean;
   laidOut?: boolean;
+  /** Conversation mounted beside the project board. Its route and viewport belong to the project. */
+  conversationOnly?: boolean;
+  onDockSessionChange?: (sessionId:string|null)=>void;
 }) {
   const { t } = useTranslation(["session", "common"]);
   // `sid` is what this pane WRITES to (null = draft → create on first send).
@@ -193,7 +199,7 @@ export function SessionView({
   // Only a focused DRAFT pane follows `currentId`. Selecting it unconditionally
   // subscribed every pane of every mounted Screen to a value that changes on
   // each switch — so switching re-rendered the whole app for nothing.
-  const currentId = useRuntimeStore((s) => (sid === null && focused ? s.currentId : null));
+  const currentId = useRuntimeStore((s) => (sid === null && focused && !conversationOnly ? s.currentId : null));
   const eid = sid ?? currentId;
   // This pane's OWN draft slot, so several unbound panes each keep an
   // independent draft and each create their own session on first send (#2).
@@ -253,6 +259,8 @@ export function SessionView({
   const screenProjectId = useLayoutStore((s) => s.groups.find((g) => g.tree && findLeaf(g.tree, leafId))?.projectId);
   const [requestedSurface, setRequestedSurface] = useState<{key: string; value: WorkbenchSurface; revision: number} | null>(null);
   const setSurface = useCallback((value: WorkbenchSurface) => setRequestedSurface((s) => ({ key, value, revision: (s?.revision ?? 0) + 1 })), [key]);
+  const location = useLocation();
+  const tools = focused && !conversationOnly ? researchToolsEntry(location) : null;
   const surface = requestedSurface?.key === key ? requestedSurface.value : "workspace";
   const pane = useRuntimeStore((s) => s.panes[key]);
   const commands = useRuntimeStore((s) => s.commands);
@@ -331,7 +339,7 @@ export function SessionView({
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   // Split buttons/drag only make sense where tiling works (not on a phone).
-  const canSplit = !isMobile;
+  const canSplit = !isMobile && !conversationOnly;
 
   const connected = status === "ready" || switching;
   const connecting = status === "connecting" && !switching;
@@ -346,7 +354,7 @@ export function SessionView({
   // A newly-created session (draft's first send) binds onto this leaf; the
   // wrapper then follows it into the URL and opens its folder.
   const bindIfCreated = (created: string | null) => {
-    if (created && sid === null) bindSession(leafId, created);
+    if (created && sid === null) {bindSession(leafId, created);onDockSessionChange?.(created);}
   };
   // Split THIS pane: dock a fresh DRAFT pane on the given edge. No session or
   // folder is created until that pane's first send (#2), and it carries its own
@@ -391,7 +399,8 @@ export function SessionView({
       // focus→URL never navigates to bare "/live", so do it here (the draft
       // has no session id for the URL to reflect).
       bindSession(leafId, null);
-      if (focused) navigate("/live");
+      onDockSessionChange?.(null);
+      if (focused && !conversationOnly) navigate(tools ? researchToolsPath(null, tools) : "/live");
     } else bindIfCreated(created);
   };
   // Why /compact would not run on this pane now, in words (null = it would).
@@ -405,10 +414,11 @@ export function SessionView({
   // Show another session in this pane (the earlier half of a /clear).
   const onOpenSession = useCallback(
     (id: string) => {
+      if(onDockSessionChange) {onDockSessionChange(id);return;}
       bindSession(leafId, id);
-      if (focused) navigate(`/live/${id}`);
+      if (focused && !conversationOnly) navigate(`/live/${id}`);
     },
-    [bindSession, leafId, focused, navigate],
+    [bindSession, leafId, focused, navigate, conversationOnly,onDockSessionChange],
   );
   const composerCommands = useMemo(() => {
     const local = [
@@ -455,7 +465,7 @@ export function SessionView({
         pinEphemeral();
         dropFailedMessage(key, block);
         const created = await sendPrompt(text, sid ?? undefined, draftKey, block.failed?.attachments);
-        if (created && sid === null) bindSession(leafId, created);
+        if (created && sid === null) {bindSession(leafId, created);onDockSessionChange?.(created);}
       },
       onOpenSubagent: (childSessionId) => {
         pinEphemeral();
@@ -487,6 +497,7 @@ export function SessionView({
       revertMessage,
       setComposerDraft,
       dropFailedMessage,
+      onDockSessionChange,
       key,
       draftKey,
       bindSession,
@@ -569,7 +580,15 @@ export function SessionView({
   const paneProject = !eid || handoff?.draftKey === draftKey ? screenProjectId : undefined;
   const project = linkedProject ?? projects.find((p) => p.id === (boundDir ? projectIdForPath(boundDir, projects) : paneProject));
   const sessionDir = boundDir ?? project?.path ?? workspace;
-  const scientificLayout = solo && (!!eid || !!project);
+  const researchRequested = !!tools;
+  const scientificLayout = researchRequested && project?.id === tools.researchProjectId;
+  // Older conversation links can request a Work binding without opening its tools.
+  const launch = location.state as {researchProjectId?: string; researchWorkId?: string} | null;
+  useLayoutEffect(() => {
+    if (!conversationOnly && focused && !sid && !researchRequested && project && launch?.researchProjectId === project.id && launch.researchWorkId) {
+      return registerDraftResearchScope(draftKey, project.id, launch.researchWorkId, project.path);
+    }
+  }, [conversationOnly, focused, sid, researchRequested, project?.id, project?.path, launch?.researchProjectId, launch?.researchWorkId, draftKey]);
 
   // Offer the subagent panel only once this conversation has actually spawned
   // one — a plain chat should not carry a control for something it never does.
@@ -1166,7 +1185,7 @@ export function SessionView({
               sessionDir={sessionDir ?? undefined}
               contextLimit={contextLimit}
               onOpenSession={onOpenSession}
-              compactAgent={scientificLayout}
+              compactAgent={scientificLayout || conversationOnly}
             />
           </div>
         </div>
@@ -1335,6 +1354,7 @@ export function SessionView({
       </div>
 
   );
+  if (conversationOnly) return conversation;
   if (scientificLayout) {
     let requested: WorkView | null = null;
     if (activeArtifact && sessionDir) {

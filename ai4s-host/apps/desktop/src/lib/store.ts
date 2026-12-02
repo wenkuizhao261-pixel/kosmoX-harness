@@ -90,6 +90,19 @@ export const CONTENT_FONT_MIN = 12;
 export const CONTENT_FONT_MAX = 20;
 const CONTENT_FONT_KEY = "ai4s.contentFontSize";
 
+export const TYPOGRAPHIES = ["default", "sans", "serif", "system"] as const;
+export type Typography = (typeof TYPOGRAPHIES)[number];
+const TYPOGRAPHY_KEY = "kosmox.typography.v1";
+
+export function initialTypography(): Typography {
+  try {
+    const value = window.localStorage.getItem(TYPOGRAPHY_KEY);
+    return TYPOGRAPHIES.find((preset) => preset === value) ?? "default";
+  } catch {
+    return "default";
+  }
+}
+
 function initialContentFontSize(): number {
   if (typeof window === "undefined") return CONTENT_FONT_DEFAULT;
   const saved = Number(window.localStorage.getItem(CONTENT_FONT_KEY));
@@ -109,6 +122,7 @@ interface UiState {
   themeVariants: Record<VariantTheme, ThemeVariant>;
   /** Conversation text size in px; see CONTENT_FONT_DEFAULT. */
   contentFontSize: number;
+  typography: Typography;
   /** Active UI locale (BCP-47). Persisted; mirrors the `theme` pattern. */
   locale: string;
   inspectorOpen: boolean;
@@ -132,6 +146,7 @@ interface UiState {
    *  provenance Reproduce action) — consumed on the next composer render. */
   composerDraft: string | null;
   setTheme: (theme: Theme) => void;
+  setTypography: (preset: Typography) => void;
   setResolvedTheme: (theme: ResolvedTheme, variant: ThemeVariant | null) => void;
   setThemeVariant: (theme: VariantTheme, variant: ThemeVariant) => void;
   setContentFontSize: (px: number) => void;
@@ -157,6 +172,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   resolvedVariant: null,
   themeVariants: initialVariants(),
   contentFontSize: initialContentFontSize(),
+  typography: initialTypography(),
   locale: detectInitialLocale(),
   inspectorOpen: true,
   sidebarCollapsed: initialNavigationCollapsed(),
@@ -167,6 +183,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   setTheme: (theme) => {
     if (typeof window !== "undefined") window.localStorage.setItem(THEME_KEY, theme);
     set({ theme });
+  },
+  setTypography: (preset) => {
+    if (!TYPOGRAPHIES.includes(preset)) return;
+    try { window.localStorage.setItem(TYPOGRAPHY_KEY, preset); } catch { /* Keep the local selection usable. */ }
+    set({ typography: preset });
   },
   setResolvedTheme: (resolvedTheme, resolvedVariant) => set({ resolvedTheme, resolvedVariant }),
   setThemeVariant: (theme, variant) => {

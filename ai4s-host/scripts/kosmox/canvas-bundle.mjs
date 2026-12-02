@@ -60,6 +60,16 @@ export function canvasFiles() {
     '<title>KosmoX Canvas</title><link rel="icon" href="./brand/favicon.svg" type="image/svg+xml">');
   files.set("index.html", entry);
   files.set("board.html", entry);
+  // The original Work board keeps its entry, wire protocol and renderer. The
+  // project entry adds a small adapter to the pinned build's store accessor.
+  const boardAsset = "assets/board-B7ZWykeA.js";
+  const bundle = upstream.get(boardAsset);
+  if (!bundle || sha256(bundle) !== "30b615ef7b68ffd031ac6645643b7c3a8f815714065a32a891d927c6cf16c2fb") {
+    throw new Error("Revalidate the project viewport adapter against the new Dim0 renderer.");
+  }
+  files.set(boardAsset, Buffer.concat([bundle, Buffer.from("\nexport {Cs as getProjectCanvasStore};\n")]));
+  files.set("project-viewport.js", readFileSync(resolve(resources,"project-viewport.js")));
+  files.set("project.html", entryTitle(entry, "</head>", '<script type="module" src="./project-viewport.js"></script></head>'));
   files.set("mini-app/index.html", entryTitle(files.get("mini-app/index.html"), "<title>Mini-app runtime</title>",
     '<title>KosmoX · Mini-app</title><link rel="icon" href="../brand/favicon.svg" type="image/svg+xml">'));
   files.set("brand/favicon.svg", readFileSync(resolve(brand, "favicon.svg")));

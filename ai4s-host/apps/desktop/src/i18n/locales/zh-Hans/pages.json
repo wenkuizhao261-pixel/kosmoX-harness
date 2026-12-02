@@ -1,4 +1,22 @@
 {
+  "projectBoard": {
+    "switchConversation": "切换项目会话", "draft": "会话草稿", "sessionUnavailable": "暂时无法读取这个项目的会话。",
+    "research": "项目研究", "free": "项目画布", "back": "返回项目画布",
+    "create": "新建研究", "question": "研究题目",
+    "missingWork": "未能在这个项目中读取该研究。",
+    "chatError": "会话暂时无法打开。项目画布仍可使用。",
+    "createError": "研究未能建立，请检查题目后重试。",
+    "workTools": "打开研究工作台"
+  },
+  "home": {
+    "welcome": "欢迎来到 KosmoX",
+    "question": "今天想研究什么问题？",
+    "scope": "草稿所属项目",
+    "draft": "在研究草稿中打开",
+    "resume": "继续对话",
+    "previous": "上一个研究",
+    "next": "下一个研究"
+  },
   "research": {
     "stepEnded": "研究步骤已收尾",
     "stepStarted": "已开始研究步骤",

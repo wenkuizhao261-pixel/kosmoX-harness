@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Columns2,
@@ -13,8 +13,6 @@ import {
   PinOff,
   Route,
   Network,
-  ChevronRight,
-  Home,
   Layers3,
   Box,
   History,
@@ -37,6 +35,7 @@ import { SpectrumLibrary, SpectrumPane } from "./SpectrumWorkspace";
 import type { SpectrumRef } from "@/lib/kosmoxSpectrum";
 import { useProjectBriefs } from "./useProjectBriefs";
 import { sessionWorks } from "@/lib/kosmoxResearch";
+import { researchToolsEntry, researchToolsPath } from "@/lib/researchToolsRoute";
 import { createdResearchScope, registerDraftResearchScope } from "@/lib/draftResearchScope";
 import {
   closeView,
@@ -79,18 +78,15 @@ export function WorkViewWorkspace({
   const { t } = useTranslation("session");
   const loc = useLocation();
   const [rememberedWork, rememberWork] = useViewedWork(project?.id);
-  const entry = loc.state as {
-    researchProjectId?: string;
-    researchWorkId?: string;
-    researchSurface?: "graph"|"steps"|"trace"|"materials"|"overview";
-  } | null;
+  const navigate = useNavigate();
+  const entry = researchToolsEntry(loc);
   const explicitWork = project && entry?.researchProjectId === project.id ? entry.researchWorkId : undefined;
   const runtimeId = useRuntimeStore(s=>sessionId ? s.acpSessions[sessionId]?.agentId || "opencode" : "");
   const routeScope = JSON.stringify([project?.id, runtimeId, sessionId]);
   const created = sessionId && project && draftKey ? createdResearchScope(sessionId,runtimeId,project.id) : undefined;
   const inherited = created && created.draftKey === draftKey ? created.workId : "";
   const [target,setTarget] = useState<{scope:string; work:string; options:string[]}>({scope:"",work:"",options:[]});
-  const workId = sessionId ? (target.scope===routeScope ? target.work : explicitWork || inherited) : rememberedWork;
+  const workId = sessionId ? (target.scope===routeScope ? target.work : explicitWork || inherited) : explicitWork || rememberedWork;
   useLayoutEffect(()=>{
     if (!sessionId && draftKey && project && workId) {
       return registerDraftResearchScope(draftKey,project.id,workId,project.path);
@@ -98,6 +94,9 @@ export function WorkViewWorkspace({
   },[sessionId,draftKey,project?.id,project?.path,workId]);
   const chooseWork = (work:string) => {
     rememberWork(work);
+    if (entry && work && work !== entry.researchWorkId) {
+      navigate(researchToolsPath(sessionId ?? null, {researchProjectId:entry.researchProjectId, researchWorkId:work}), {replace:true});
+    }
     if (sessionId) setTarget(old=>({scope:routeScope,work,options:old.scope===routeScope?old.options:[]}));
   };
   useEffect(()=>{
@@ -298,7 +297,9 @@ export function WorkViewWorkspace({
     return (
       <WorkViewContent
         onCanvas={isTauri && project && workId && view.kind==="file" && view.projectScoped ? () => {
-          setCanvasFile({path:view.path,revision:view.revision,id:crypto.randomUUID(),scope}); open({kind:"canvas"});
+          setCanvasFile({path:view.path,revision:view.revision,id:crypto.randomUUID(),scope});
+          // eslint-disable-next-line i18next/no-literal-string -- internal view identifier
+          open({kind:"canvas"});
         } : undefined}
         view={view}
         project={project}
@@ -359,28 +360,27 @@ export function WorkViewWorkspace({
       data-work-canvas={nativeBoard && currentView?.kind==="canvas"}
     >
       {project && workId && visible && <WorkOperationDialog key={scope} projectId={project.id} workId={workId} readOnly={readOnly} onChanged={refresh}/>}
-      <nav className={css.breadcrumb} aria-label={t("workbench.workspace")}>
-        <Link to="/" title={t("workbench.openHome")} aria-label={t("workbench.openHome")}><Home size={14}/></Link>
-        {project&&<><ChevronRight size={12}/><Link to={"/projects/"+encodeURIComponent(project.id)} data-testid="work-parent-project">{project.name}</Link></>}
-        <ChevronRight size={12}/><strong>{work?.title || t("workbench.workspace")}</strong>
-      </nav>
-      {sessionId && !workId && target.scope===routeScope && target.options.length>1 && (
-        <select aria-label={t("viewWorkspace.chooseWork")} value="" onChange={e=>chooseWork(e.target.value)}>
-          <option value="">{t("viewWorkspace.chooseWork")}</option>
-          {target.options.map(id=><option key={id} value={id}>{summary?.works.find(w=>w.id===id)?.title||id}</option>)}
-        </select>
-      )}
-      <div className={css.switchboard}>
-        <button type="button" data-testid="work-atlas-toggle" className={css.toggle} aria-expanded={atlas}
-          onClick={()=>{
-            if(nativeBoard && currentView?.kind==="canvas" && work){
-              window.dispatchEvent(new CustomEvent("kosmox:focus-work-index",{detail:{projectId:project?.id,workId}}));return;
-            }
-            setAtlas(v=>!v);setViewsOpen(false);
-          }}><Network size={15}/>{t("workbench.workIndex")}</button>
-        <button type="button" data-testid="work-views-toggle" className={css.toggle} aria-expanded={viewsOpen}
-          onClick={()=>{setViewsOpen(v=>!v);setAtlas(false);}}><Layers3 size={15}/>{currentLabel}<span>{layout.tabs.length}</span></button>
-        {nativeBoard && currentView?.kind!=="canvas" && <button className={css.toggle} onClick={()=>show({kind:"canvas"})}><PencilRuler size={14}/>{t("workCanvas.title")}</button>}
+      <div className={css.viewBar}>
+        <strong className={css.workTitle} title={work?.title}>{work?.title || t("workbench.workspace")}</strong>
+        {sessionId && !workId && target.scope===routeScope && target.options.length>1 && (
+          <select aria-label={t("viewWorkspace.chooseWork")} value="" onChange={e=>chooseWork(e.target.value)}>
+            <option value="">{t("viewWorkspace.chooseWork")}</option>
+            {target.options.map(id=><option key={id} value={id}>{summary?.works.find(w=>w.id===id)?.title||id}</option>)}
+          </select>
+        )}
+        <div className={css.switchboard}>
+          <button type="button" data-testid="work-atlas-toggle" className={css.toggle} aria-label={t("workbench.workIndex")} title={t("workbench.workIndex")} aria-expanded={atlas}
+            onClick={()=>{
+              if(nativeBoard && currentView?.kind==="canvas" && work){
+                window.dispatchEvent(new CustomEvent("kosmox:focus-work-index",{detail:{projectId:project?.id,workId}}));return;
+              }
+              setAtlas(v=>!v);setViewsOpen(false);
+            }}><Network size={15}/><span>{t("workbench.workIndex")}</span></button>
+          <button type="button" data-testid="work-views-toggle" className={css.toggle} aria-expanded={viewsOpen}
+            aria-label={currentLabel} title={currentLabel}
+            onClick={()=>{setViewsOpen(v=>!v);setAtlas(false);}}><Layers3 size={15}/><span>{currentLabel}</span><small>{layout.tabs.length}</small></button>
+          {nativeBoard && currentView?.kind!=="canvas" && <button className={css.toggle} aria-label={t("workCanvas.title")} title={t("workCanvas.title")} onClick={()=>show({kind:"canvas"})}><PencilRuler size={14}/><span>{t("workCanvas.title")}</span></button>}
+        </div>
       </div>
       <div
         className={css.tools} hidden={!atlas}

@@ -1,6 +1,6 @@
 # KosmoX Harness
 
-Shared source baseline preceding the independent research-coordination and Project Glass development lines.
+Project Glass frontend workspace captured on 2 December 2026. Its desktop demonstration used the bundled Core 0.1.8 wheel. The paired Core source includes a separate working-copy update to the resident Skill.
 
 [Research Core](local-core/README.md) · [Desktop host](ai4s-host/README.md) · [Desktop build and launch](ai4s-host/scripts/kosmox/README.md) · [Source revisions](BASELINE.json)
 

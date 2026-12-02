@@ -1,9 +1,14 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftLeafOf, useLayoutStore } from "@/lib/layout";
 import { useRuntimeStore } from "@/lib/runtime";
-import { renderAt } from "@/test/render";
+import { MemoryRouter } from "react-router-dom";
+import { EmptyGroup } from "./EmptyGroup";
+import { GroupTabs } from "./GroupTabs";
+
+// A deliberately emptied Screen remains reachable via the Screen switcher.
+const showEmptyScreen = () => render(<MemoryRouter><GroupTabs/><EmptyGroup/></MemoryRouter>);
 
 const PROJECT = { id: "p1", name: "BCI Trends", createdAt: 1, path: "/base/projects/bci", imported: false, pinned: false };
 const startDraftInWorkspace = vi.fn(async () => {});
@@ -45,7 +50,7 @@ afterEach(() => useRuntimeStore.setState({ projects: [], sessions: [] }));
 describe("a project's home", () => {
   it("says which project and folder you are in, and lists its latest sessions", async () => {
     emptyScreen("p1");
-    renderAt("/live");
+    showEmptyScreen();
     const view = await home();
 
     expect(view.getByRole("heading", { name: "BCI Trends" })).toBeInTheDocument();
@@ -63,14 +68,14 @@ describe("a project's home", () => {
   it("is called Home in the Screen bar, even on a Screen that was once named", async () => {
     emptyScreen("p1");
     useLayoutStore.setState((s) => ({ groups: s.groups.map((g) => ({ ...g, name: "BCI Trends" })) }));
-    renderAt("/live");
+    showEmptyScreen();
     await home();
     expect(document.querySelector('[data-group-tab="g0"]')).toHaveTextContent("Home");
   });
 
   it("stays a home — it does not turn into a new conversation by itself", async () => {
     emptyScreen("p1");
-    renderAt("/live");
+    showEmptyScreen();
     await home();
     expect(useLayoutStore.getState().groups[0].tree).toBeNull();
     expect(startDraftInWorkspace).not.toHaveBeenCalled();
@@ -78,7 +83,7 @@ describe("a project's home", () => {
 
   it("starts a new conversation in the project on request", async () => {
     emptyScreen("p1");
-    renderAt("/live");
+    showEmptyScreen();
     await userEvent.click((await home()).getByRole("button", { name: "New session" }));
 
     const leaf = draftLeafOf(useLayoutStore.getState().groups.find((g) => g.projectId === "p1")!)!;
@@ -88,7 +93,7 @@ describe("a project's home", () => {
 
   it("opens a recent session from the list", async () => {
     emptyScreen("p1");
-    renderAt("/live");
+    showEmptyScreen();
     await userEvent.click((await home()).getByText("analysis 6"));
     const { groups, activeGroupId } = useLayoutStore.getState();
     const tree = groups.find((g) => g.id === activeGroupId)?.tree;
@@ -97,7 +102,7 @@ describe("a project's home", () => {
 
   it("Default's home holds the sessions filed in no project", async () => {
     emptyScreen("");
-    renderAt("/live");
+    showEmptyScreen();
     const view = await home();
     expect(view.getByRole("heading", { name: "Default" })).toBeInTheDocument();
     expect(view.getByText("1 session")).toBeInTheDocument();

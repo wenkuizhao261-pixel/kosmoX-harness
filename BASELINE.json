@@ -1,19 +1,19 @@
 {
-  "snapshot": "common",
+  "snapshot": "glass",
   "date": "2026-12-02",
   "components": {
     "local-core": {
       "source_commit": "5b89cb704759a45b3075fc618def13a16f59d6c4",
-      "workspace_changes": 0
+      "workspace_changes": 1
     },
     "ai4s-host": {
       "source_commit": "8e9694b79ff47936d9c75918f984a6e33fd06362",
-      "workspace_changes": 0
+      "workspace_changes": 115
     }
   },
   "desktop_wheel": {
     "version": "0.1.8",
     "sha256": "8e93f550cacf50be03be332fde9a7a31e9c2d7c58db47d63cbe9d979ad693ce9"
   },
-  "scope": "Shared source baseline preceding the independent research-coordination and Project Glass development lines."
+  "scope": "Project Glass frontend workspace captured on 2 December 2026. Its desktop demonstration used the bundled Core 0.1.8 wheel. The paired Core source includes a separate working-copy update to the resident Skill."
 }

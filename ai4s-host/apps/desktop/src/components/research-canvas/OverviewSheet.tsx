@@ -62,7 +62,7 @@ export function OverviewSheet({
     >
       <OverviewPaper />
       <div className={styles.scroll} key={projectId || "home"}>
-        <div className={styles.page}>
+        <header className={styles.masthead}>
           <nav
             className={styles.trail}
             aria-label={t("pages:research.workspace")}
@@ -76,10 +76,10 @@ export function OverviewSheet({
                 : t("pages:research.workspace")}
             </span>
           </nav>
-          <header className={styles.heading}>
-            <h1>{title}</h1>
-            {action}
-          </header>
+          <h1>{title}</h1>
+          {action}
+        </header>
+        <div className={styles.page}>
           {children}
         </div>
       </div>

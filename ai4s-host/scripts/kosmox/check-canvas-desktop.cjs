@@ -10,6 +10,7 @@ const {setTimeout:delay} = require('node:timers/promises');
 const {chromium} = require(process.env.KOSMOX_PLAYWRIGHT || 'playwright-core');
 
 const {nativeWindow,closeOwnedWindow}=require('./native-smoke-window.cjs');
+const {workTools}=require('./work-navigation.cjs');
 const root=path.resolve(__dirname,'../..');
 const exe=path.join(root,'target/kosmox-structured-desktop/debug/ai4s-workbench.exe');
 const python=path.join(root,'runtime/kosmox/.venv-0.1.8/Scripts/python.exe');
@@ -50,7 +51,7 @@ async function seed(name,works){
   assert.equal(result.status,0,result.stderr);
   return {project,ids:JSON.parse(result.stdout)};
 }
-async function home(){await page.getByTestId('canvas-shell-tools').locator('a[href="/"]').click();await page.getByTestId('research-home-canvas').waitFor();}
+async function home(){await page.locator('header a[href="/"], [data-testid="canvas-shell-tools"] a[href="/"]').first().click();await page.getByTestId('research-home-canvas').waitFor();}
 async function main(){
   fs.mkdirSync(output,{recursive:true});proof.exeSha256=createHash('sha256').update(fs.readFileSync(exe)).digest('hex');
   await launch();
@@ -86,25 +87,21 @@ async function main(){
   page.on('request',req=>{if(decodeURI(req.url()).includes('/session/'+invalidRef))invalidRequests.push(req.method());});
   await page.goto(new URL('/',page.url()).href);
   const board=page.getByTestId('research-home-canvas');
-  const project=board.locator('[data-project-id="'+add.project.id+'"]').first();
+  const project=page.getByTestId('home-project-list').locator('[data-project-id="'+add.project.id+'"]').first();
   await project.waitFor();await board.getByText('采样窗口复核',{exact:true}).first().waitFor();
   await page.screenshot({path:path.join(output,'01-home.png')});
-  const nav=page.getByTestId('workspace-directory');
-  const navToggle=page.getByTestId('workspace-nav-toggle');
+  const nav=page.getByTestId('home-project-list');
   assert.equal(await board.getAttribute('data-layout'),'structured');
   assert.ok(await nav.isVisible(),'Desktop navigation opens on the left');
   const navBox=await nav.boundingBox(),homeBox=await board.boundingBox();
   assert.ok(navBox && homeBox && navBox.x<45 && navBox.x+navBox.width<=homeBox.x+3,'Navigation and overview must not overlap');
-  await navToggle.click();await nav.waitFor({state:'hidden'});await navToggle.click();await nav.waitFor();
-  const fixedBox=await project.boundingBox();assert.ok(fixedBox);
-  const sectionTitle=await board.locator('[data-overview-section="projects"] h2').boundingBox();assert.ok(sectionTitle);
-  await page.mouse.move(sectionTitle.x+2,sectionTitle.y+5);await page.mouse.down();await page.mouse.move(sectionTitle.x+37,sectionTitle.y+40,{steps:4});await page.mouse.up();
-  const afterDrag=await project.boundingBox();assert.ok(afterDrag && Math.abs(afterDrag.x-fixedBox.x)<2 && Math.abs(afterDrag.y-fixedBox.y)<2);
+  await board.locator('textarea').waitFor();
+  await page.getByTestId('home-settings-link').waitFor();
   await project.click();
-  const projectBoard=page.getByTestId('research-project-canvas');await projectBoard.waitFor();
-  assert.ok(!(await projectBoard.innerText()).includes('标尺与像素'));
-  const target=projectBoard.locator('[data-work-id="'+add.ids[0]+'"]').first();
-  await target.waitFor();await page.screenshot({path:path.join(output,'02-project.png')});await target.click();
+  await workTools(page,add.ids[0],async projectBoard=>{
+    assert.ok(!(await projectBoard.innerText()).includes('标尺与像素'));
+    await page.screenshot({path:path.join(output,'02-project.png')});
+  });
   const workspace=page.getByTestId('work-view-workspace').filter({visible:true}).first();
   const canvas=workspace.getByTestId('dim0-work-canvas');
   const inside=canvas.frameLocator('iframe');
@@ -115,7 +112,9 @@ async function main(){
   if(!await hide.isVisible()) await show.click();
   await hide.click();await show.waitFor();await show.click();await hide.waitFor();
   const agentBox=await page.getByTestId('work-agent-panel').boundingBox();
-  assert.ok(agentBox && navBox && agentBox.x>navBox.x+navBox.width);
+  const boardBox=await canvas.boundingBox();
+  assert.ok(agentBox && boardBox && agentBox.x < 50 && agentBox.x + agentBox.width <= boardBox.x + 2,
+    'The left conversation clears the active board and its tools');
   fs.writeFileSync(path.join(add.project.path,'window.csv'),'wavelength_nm,reference,measured\n575,0.41,0.39\n580,0.67,0.61\n585,0.88,0.93\n590,0.52,0.55\n');
   fs.writeFileSync(path.join(add.project.path,'spectrum.svg'),'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170" viewBox="0 0 300 170"><rect width="300" height="170" fill="#f8faf6"/><g fill="#24433e" font-family="sans-serif"><text x="20" y="24" font-size="13">Sampling window comparison</text><text x="112" y="155" font-size="10">Wavelength (nm)</text></g><path d="M28 43v88h240" fill="none" stroke="#83938a"/><path d="M30 123L66 112 100 87 133 48 158 55 202 90 239 108 265 120" fill="none" stroke="#4d746c" stroke-width="2.5"/><path d="M30 125L66 115 102 95 139 58 162 43 205 87 244 107 265 119" fill="none" stroke="#82799b" stroke-width="2.5"/></svg>');
   for(const name of ['spectrum.svg','window.csv']){
@@ -127,7 +126,7 @@ async function main(){
   await page.getByTestId('work-atlas-toggle').click();
   await inside.getByTestId('work-board-index').getByRole('button',{name:/研究脉络|research thread/i}).waitFor();
   await page.screenshot({path:path.join(output,'03-work.png')});
-  proof.checks.push('Home uses fixed sections over the canvas. Dragging does not rearrange its project. Left navigation opens by default, collapses and reopens; the Agent floats on the right in the Work.');
+  proof.checks.push('Home sections and the directory remain reachable. Inside a Work the conversation floats on the left and the Dim0 board stays interactive.');
   assert.ok(!new URL(page.url()).pathname.includes(invalidRef));
   // Restore an old saved trace tab exactly as it was stored, then follow the normal navigation.
   await page.evaluate(({id,work,ref})=>{
@@ -136,7 +135,7 @@ async function main(){
     localStorage.setItem(key,JSON.stringify({tabs:[{id:'canvas',view:{kind:'canvas'},pinned:false},{id:tab,view:{kind:'trace',sessionId:ref},pinned:true}],primary:tab,secondary:null,focus:'primary'}));
   },{id:add.project.id,work:add.ids[0],ref:invalidRef});
   await page.goto(new URL('/',page.url()).href);
-  await project.click();await target.click();
+  await project.click();await workTools(page,add.ids[0]);
   await workspace.getByTestId('trace-history-unavailable').waitFor();
   assert.ok(!/Failed to load messages|expected a string starting/i.test(await workspace.innerText()));
   assert.equal(await workspace.getByRole('button',{name:/将这段轨迹加入草稿|add.*excerpt/i}).count(),0);
@@ -145,11 +144,13 @@ async function main(){
   await workspace.getByTestId('trace-return').click();await inside.getByRole('toolbar',{name:'Board toolbar'}).waitFor();
   proof.checks.push('An old synthetic OpenCode binding and saved trace tab produce no invalid session requests or quotable error message; return opens the Work board.');
   await home();
-  for(const [route,label] of [
-    ['files',/^(文件|Files)$/i],['notebooks',/^(笔记本|Notebooks)$/i],['runs',/^(运行|Runs)$/i],
-    ['skills',/^(技能|Skills)$/i],['projects',/^(项目|Projects)$/i],['history',/^(会话|Sessions)$/i]
-  ]){
-    await nav.getByRole('button',{name:label}).first().click();
+  for(const route of ['files','notebooks','runs','skills','projects','history']){
+    await page.getByTestId('home-more-menu').click();
+    await page.getByRole('menu').locator('a[href="/'+route+'"]').click();
+    if(route==='history' && await page.getByRole('region',{name:/All sessions|全部会话|所有会话/i}).count()){
+      await page.getByRole('region',{name:/All sessions|全部会话|所有会话/i}).waitFor();
+      await home();proof.resources.push(route);continue;
+    }
     const surface=page.getByTestId('resource-canvas');await surface.waitFor();
     assert.equal(await surface.getAttribute('data-resource'),route);
     if(route==='files'){
@@ -158,7 +159,7 @@ async function main(){
     }
     await home();proof.resources.push(route);
   }
-  await nav.getByRole('button',{name:/^(设置|Settings)$/i}).click();
+  await page.getByTestId('home-settings-link').click();
   const settings=page.getByTestId('settings-canvas');await settings.waitFor();
   await page.screenshot({path:path.join(output,'04-settings.png')});
   for(const section of sections){
@@ -168,7 +169,6 @@ async function main(){
     if(section==='appearance'){
       await page.getByTestId('settings-section-view').waitFor();
       const pref=page.getByTestId('settings-section-view');
-      await pref.locator('[data-canvas-settings-sheet]').first().waitFor();
       await page.screenshot({path:path.join(output,'05-appearance.png')});
       const dark=pref.getByRole('button',{name:/^(深色|Dark)$/i});
       await dark.click();
@@ -176,8 +176,10 @@ async function main(){
       await page.screenshot({path:path.join(output,'06-appearance-dark.png')});
       await pref.getByRole('button',{name:/^(浅色|Light)$/i}).click();
     }
-    proof.settings.push(section);await page.goBack();await settings.waitFor();
+    proof.settings.push(section);
   }
+  await settings.getByTestId('settings-categories').locator('a[href="/"]').click();
+  await board.locator('textarea').waitFor();
   assert.equal(proof.settings.length,11);assert.deepEqual(proof.errors,[]);
   proof.checks.push('All 11 native settings sections, six resource views and the existing project directory are reachable from the board.');
   proof.status='passed';

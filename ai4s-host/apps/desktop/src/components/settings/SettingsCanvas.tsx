@@ -1,54 +1,71 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRight, Cable, ChevronDown, Cpu, GripHorizontal, Layers3, ShieldCheck } from "lucide-react";
-import { AtlasCanvas, type AtlasItem } from "@/components/research-canvas/AtlasCanvas";
-import canvas from "@/components/research-canvas/AtlasCanvas.module.css";
-import sheets from "./CanvasSettings.module.css";
-import { visibleSections, type SettingsSection } from "./sections";
+import { useSettingsOrigin } from "@/lib/settingsOrigin";
+import { useCompactWidth } from "@/lib/useCompactWidth";
 import { isGatewayWeb } from "@/lib/webMode";
+import { resolveSection, visibleSections } from "./sections";
+import css from "./CanvasSettings.module.css";
 
 const groups = [
-  { id: "workspace", icon: Layers3, keys: ["general", "appearance", "agents", "memory"], x: 42, y: 106 },
-  { id: "connections", icon: Cable, keys: ["network", "connectors", "browser"], x: 375, y: 106 },
-  { id: "compute", icon: Cpu, keys: ["computer", "compute", "remote"], x: 42, y: 394 },
-  { id: "privacy", icon: ShieldCheck, keys: ["privacy"], x: 375, y: 394 },
+  { id: "workspace", keys: ["general", "appearance", "agents", "memory"] },
+  { id: "connections", keys: ["network", "connectors", "browser"] },
+  { id: "compute", keys: ["computer", "compute", "remote"] },
+  { id: "privacy", keys: ["privacy"] },
 ] as const;
 
-export function SettingsCanvas() {
-  const {t} = useTranslation(["settings", "nav"]);
-  const sections = new Map(visibleSections(isGatewayWeb).map(section => [section.key, section]));
-  const [folded, setFolded] = useState<Set<string>>(() => new Set());
-  const objects: AtlasItem[] = [];
-  for (const group of groups) {
-    const keys: SettingsSection[] = group.keys.filter(key => sections.has(key));
-    if (!keys.length) continue;
-    const label = t(`canvasGroups.${group.id}`);
-    objects.push({
-      id: group.id, label, x: group.x, y: group.y, w: 304, h: folded.has(group.id) ? 78 : 77 + keys.length * 43,
-      body: <article className={sheets.catalogObject} data-settings-object={group.id}>
-        <div className={sheets.catalogPaper}>
-        <header className={sheets.catalogHead}>
-          <span className={sheets.catalogGrip} aria-hidden="true"><GripHorizontal size={14}/></span>
-          <h2><group.icon size={15}/>{label}</h2>
-          <button type="button" className={sheets.fold} aria-label={label} aria-expanded={!folded.has(group.id)}
-            onClick={() => setFolded(prior => {
-              const next = new Set(prior);
-              if (next.has(group.id)) next.delete(group.id); else next.add(group.id);
-              return next;
-            })}><ChevronDown size={15}/></button>
-        </header>
-        {!folded.has(group.id) && <div className={canvas.rows} data-atlas-scroll>{keys.map(key => {
-          const {icon: Icon} = sections.get(key)!;
-          return <Link to={"/settings/" + key} className={canvas.row} key={key}>
-            <Icon size={16}/><strong>{t(`nav.${key}`)}</strong><ArrowUpRight className={canvas.go}/>
-          </Link>;
-        })}</div>}
+export function SettingsCanvas({ section, children }: { section?: string; children: ReactNode }) {
+  const { t } = useTranslation(["settings", "nav"]);
+  const surface = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const compact = useCompactWidth(surface, 720);
+  const detail = Boolean(section);
+  const active = resolveSection(section);
+  const origin = useSettingsOrigin();
+  const sections = visibleSections(isGatewayWeb);
+  const previous = useRef(section);
+
+  // On small screens a category replaces the list. Keep keyboard focus in view.
+  useLayoutEffect(() => {
+    if (previous.current !== section && compact) {
+      if (section) content.current?.focus({ preventScroll: true });
+      else surface.current?.querySelector<HTMLAnchorElement>(`a[href="/settings/${resolveSection(previous.current)}"]`)?.focus();
+    }
+    previous.current = section;
+  }, [compact, section]);
+
+  const back = <Link className={css.back} data-testid="settings-return" to={origin} state={origin.state}><ArrowLeft size={15} aria-hidden />{t("nav.back")}</Link>;
+  return (
+    <div ref={surface} className={css.layout} data-testid="settings-canvas" data-compact={compact}>
+      {(!compact || !detail) && (
+        <nav className={css.rail} aria-label={t("nav:sidebar.settings")} data-testid="settings-categories">
+          {back}
+          <h2 className={css.railTitle}>{t("nav:sidebar.settings")}</h2>
+          {groups.map(group => {
+            const entries = sections.filter(s => (group.keys as readonly string[]).includes(s.key));
+            if (!entries.length) return null;
+            return (
+              <div className={css.group} key={group.id}>
+                <p className={css.groupTitle}>{t(`canvasGroups.${group.id}`)}</p>
+                {entries.map(({key, icon: Icon}) => {
+                  const current = (!compact || detail) && active === key ? "page" : undefined;
+                  return <Link key={key} className={css.category} to={"/settings/" + key} state={{settingsOrigin:origin}} aria-current={current}>
+                    <Icon size={17} aria-hidden /><span>{t(`nav.${key}`)}</span>
+                    <ChevronRight className={css.chevron} size={14} aria-hidden />
+                  </Link>;
+                })}
+              </div>
+            );
+          })}
+        </nav>
+      )}
+      {(!compact || detail) && (
+        <div ref={content} className={css.readingPane} tabIndex={-1}>
+          {compact && detail && back}
+          {children}
         </div>
-        <span className={sheets.caption} aria-hidden>{label}</span>
-      </article>,
-    });
-  }
-  return <AtlasCanvas boardKey="settings" title={t("nav:sidebar.settings")} items={objects}
-    testId="settings-canvas" trail={<Link to="/">{t("nav:items.research")}</Link>}/>;
+      )}
+    </div>
+  );
 }

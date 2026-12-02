@@ -265,7 +265,7 @@ export function ResearchThread({
     return (
       <article key={row.change_id} className={css.row}>
         <div className={css.meta}>
-          <span>{t(`evolution.${row.standing}` as const)}</span>
+          <span className={css.standing} data-standing={row.standing}>{t(`evolution.${row.standing}` as const)}</span>
           <time dateTime={row.source_at}>{time(row.source_at)}</time>
           {detail && row.source_author && (
             <span>
@@ -282,7 +282,7 @@ export function ResearchThread({
             </span>
           )}
         </div>
-        <p>{row.statement}</p>
+        <p className={css.statement}>{row.statement}</p>
         {row.scope && (
           <p className={css.note}>
             {t("evolution.scope")} · {row.scope}

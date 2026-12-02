@@ -1,0 +1,5 @@
+{
+  "identifier": "com.kosmox.desktop.projectcanvas",
+  "productName": "KosmoX",
+  "app": { "macOSPrivateApi": true }
+}

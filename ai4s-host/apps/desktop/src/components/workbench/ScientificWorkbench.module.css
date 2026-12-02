@@ -1,34 +1,130 @@
 .frame {
-  --work-agent-inset: 0px;
-  position:relative; isolation:isolate; flex:1; height:100%; min-height:0; min-width:0;
-  color:var(--text); background:var(--bg);
+  --work-agent-width: clamp(300px, var(--agent-width), 50%);
+  --work-start: 0px;
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: var(--text);
+  background-color: var(--kx-canvas-paper, var(--bg));
+  background-image: radial-gradient(color-mix(in srgb, var(--text) 12%, transparent) 0.75px, transparent 0.85px);
+  background-size: 18px 18px;
 }
-.frame[data-agent-open="true"] { --work-agent-inset:min(var(--agent-width),43%); }
-.workspace { position:absolute; inset:0; display:flex; flex-direction:column; min-width:0; min-height:0; }
-.agent,.wake {
-  position:absolute; z-index:11; inset-inline-end:14px;
-  border:1px solid var(--kx-sheet-edge); background:var(--kx-sheet-paper); color:var(--text);
-  box-shadow:var(--kx-sheet-shadow);
+.frame[data-agent-open="true"] { --work-start: calc(var(--work-agent-width) + 28px); }
+.workspace {
+  position: absolute;
+  inset: 0;
+  inset-inline-start: var(--work-start);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
-.agent { inset-block:56px 14px; width:var(--work-agent-inset); min-height:0; min-width:0; display:flex; flex-direction:column; border-radius:var(--kx-sheet-radius); }
-.agent[hidden] {display:none;}
-.agent > :last-child {min-height:0; overflow:hidden; border-radius:0 0 var(--kx-sheet-radius) var(--kx-sheet-radius);}
-.banner {display:flex; align-items:center; gap:9px; padding:10px 12px; border-bottom:1px solid var(--border); flex:none; }
-.banner strong,.wake {font-family:var(--kx-sheet-font);font-size:13px;font-weight:600;}
-.agentIcon {display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:var(--surface-2);color:var(--text);}
-.wake {inset-block-start:56px;border-radius:999px;display:flex;align-items:center;gap:8px;padding:8px 12px;}
-.restore {margin-inline-start:auto;color:var(--muted);padding:6px;border-radius:7px;}
-.restore:hover,.wake:hover {background:var(--surface-2);color:var(--text);}
-.divider {position:absolute;z-index:2;width:9px;inset-block:14px;inset-inline-start:-4px;cursor:col-resize;touch-action:none;border-radius:6px;}
-.divider:hover,.divider:focus-visible {background:color-mix(in srgb,var(--accent) 28%,transparent);}
-.attention {width:7px;height:7px;background:var(--accent);border-radius:50%;}
-@media (max-width:780px){
-  .frame[data-agent-open="true"] {--work-agent-inset:0px;}
-  .agent {inset:55px 8px 8px auto;width:min(390px,calc(100% - 16px));}
-  .wake {inset-inline-end:8px;}
+.agent, .wake, .screenButton, .screenPicker {
+  border: 1px solid color-mix(in srgb, var(--text) 15%, var(--surface));
+  color: var(--text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 5%);
 }
-.screenControls{position:absolute;z-index:14;bottom:53px;left:12px;}
-.screenButton{height:36px;width:36px;display:grid;place-items:center;border:1px solid var(--border);border-radius:11px;color:var(--muted);background:var(--surface);box-shadow:0 2px 9px #17291d10;}
-.screenButton:hover,.screenButton[aria-expanded="true"]{background:var(--surface-2);color:var(--text);}
-.screenPicker{position:absolute;bottom:42px;left:0;max-width:calc(100vw - 65px);width:max-content;min-width:min(340px,80vw);border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 5px 22px #17291d1a;overflow:auto;padding:4px;}
-.screenPicker>div{border-bottom:0;}
+.agent, .wake {
+  position: absolute;
+  z-index: 11;
+  inset-inline-start: 16px;
+}
+.agent {
+  inset-block: 10px 16px;
+  width: var(--work-agent-width);
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
+}
+.agent[hidden] { display: none; }
+.agent > :last-child { min-height: 0; overflow: hidden; border-radius: 0 0 21px 21px; }
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 3px;
+  flex: none;
+}
+.banner strong, .wake { font: 600 13px/1.4 var(--kx-sheet-font); }
+.agentIcon {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  color: var(--text);
+}
+.wake {
+  inset-block-start: 11px;
+  height: 32px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  background: var(--kx-sheet-paper);
+}
+.restore {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.restore:hover, .wake:hover, .screenButton:hover, .screenButton[aria-expanded="true"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.divider {
+  position: absolute;
+  z-index: 2;
+  width: 8px;
+  inset-block: 20px;
+  inset-inline-end: -4px;
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: 6px;
+}
+.divider:hover, .divider:focus-visible { background: var(--kx-control-hover); }
+.divider:focus-visible, .restore:focus-visible, .wake:focus-visible, .screenButton:focus-visible {
+  outline: 2px solid var(--kx-control-ring);
+  outline-offset: 2px;
+}
+.attention { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; }
+.screenControls { position: absolute; z-index: 14; top: 10px; inset-inline-end: 14px; }
+.screenButton {
+  height: 32px;
+  width: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--kx-sheet-paper);
+}
+.screenPicker {
+  position: absolute;
+  top: 39px;
+  inset-inline-end: 0;
+  max-width: calc(100vw - 32px);
+  width: max-content;
+  min-width: min(340px, 82vw);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: auto;
+  padding: 4px;
+}
+.screenPicker > div { border-bottom: 0; }
+.frame[data-compact="true"] { --work-start: 0px; }
+.frame[data-compact="true"] .agent {
+  inset: 8px;
+  width: auto;
+  max-width: none;
+}
+.frame[data-compact="true"][data-agent-open="true"] .workspace { visibility: hidden; }
+.frame[data-agent-open="false"] .workspace { --work-header-start: 98px; }

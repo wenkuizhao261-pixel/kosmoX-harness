@@ -4,6 +4,10 @@ import { isMacUA, isTauri, setWindowTheme } from "@/lib/tauri";
 
 /** Applies the current theme to the document root. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const typography = useUiStore((s) => s.typography);
+  useEffect(() => {
+    document.documentElement.dataset.typography = typography;
+  }, [typography]);
   const theme = useUiStore((s) => s.theme);
   const variants = useUiStore((s) => s.themeVariants);
   const setResolvedTheme = useUiStore((s) => s.setResolvedTheme);

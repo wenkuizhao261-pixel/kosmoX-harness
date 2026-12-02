@@ -14,7 +14,7 @@ async function pngUrl(data:ArrayBuffer) {
   });
 }
 
-async function pptSlide(bytes:ArrayBuffer,position:number) {
+export async function projectSlide(bytes:ArrayBuffer,position:number) {
   const [{init},{toPng},{normalizePptxForPreview}]=await Promise.all([import("pptx-preview"),import("html-to-image"),import("./pptx")]);
   const parent=document.createElement("div");
   parent.style.cssText="position:fixed;inset:auto auto 0 -20000px;width:960px;pointer-events:none";
@@ -26,7 +26,7 @@ async function pptSlide(bytes:ArrayBuffer,position:number) {
     const slide=deck.wrapper.children.item(position-1);
     if(!(slide instanceof HTMLElement))throw Error("Slide could not be displayed.");
     await Promise.all([...slide.querySelectorAll("img")].map(im=>im.decode().catch(()=>undefined)));
-    return await toPng(slide,{pixelRatio:1,skipFonts:true,backgroundColor:"white",style:{margin:"0",boxShadow:"none"}});
+    return {count:deck.slideCount,url:await toPng(slide,{pixelRatio:1,skipFonts:true,backgroundColor:"white",style:{margin:"0",boxShadow:"none"}})};
   }finally{deck.destroy();parent.remove();}
 }
 
@@ -40,7 +40,7 @@ export async function documentPart(input:Input,run=false):Promise<Part>{
     return {title:file+" · "+position,objectId:`kx-part:pdf:${position}:${locator}`,mime:"image/png",url:await pngUrl(rendered)};
   }
   if(path.toLowerCase().endsWith(".pptx")){
-    return {title:file+" · "+position,objectId:`kx-part:pptx:${position}:${locator}`,mime:"image/png",url:await pptSlide(bytes,position)};
+    return {title:file+" · "+position,objectId:`kx-part:pptx:${position}:${locator}`,mime:"image/png",url:(await projectSlide(bytes,position)).url};
   }
   const doc=JSON.parse(new TextDecoder().decode(bytes));
   const cell=doc.cells?.[position-1];

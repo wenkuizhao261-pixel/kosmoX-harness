@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { Home, PanelLeftClose, PanelLeftOpen, Search, Settings } from "lucide-react";
+import { Home, Menu, PanelLeftClose, PanelLeftOpen, Command as CommandIcon, Settings } from "lucide-react";
 import { directoryEvent, type DirectoryAction } from "@/lib/workspaceDirectory";
 import { compactNavigation, initialNavigationCollapsed } from "@/lib/workspaceNavigation";
 import css from "./CanvasShell.module.css";
@@ -35,18 +35,27 @@ import {
   type SplitDir,
 } from "@/lib/layout";
 import { useNativeContextMenuGuard } from "@/lib/nativeMenu";
+import { projectIdForPath } from "@/lib/projectScope";
+import { researchToolsEntry } from "@/lib/researchToolsRoute";
+import { overlayTitlebarStyle } from "@/lib/titlebar";
+import { SettingsOrigin, useWorkspaceBeforeSettings } from "@/lib/settingsOrigin";
+import { ProjectDirectory } from "./ProjectDirectory";
+import { HomeActions } from "./HomeActions";
+import home from "./HomeChrome.module.css";
 
 function subscribeToWidth(listener: () => void) {
   window.addEventListener("resize", listener);
   return () => window.removeEventListener("resize", listener);
 }
 
+const PRODUCT_NAME = "KosmoX";
+
 export function AppShell() {
   const { t } = useTranslation("nav");
   // One tracker for every message row in the app (lib/hoverTracking).
   useHoverTracking();
   const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
-  const setSidebarCollapsed = useUiStore((s) => s.setSidebarCollapsed);
+  const persistSidebar = useUiStore((s) => s.setSidebarCollapsed);
   const setPaletteOpen = useUiStore((s) => s.setPaletteOpen);
   const [directoryAction, setDirectoryAction] = useState<{action: DirectoryAction; serial: number}>({action:"directory",serial:0});
   const serial = useRef(0);
@@ -59,13 +68,40 @@ export function AppShell() {
   const [webReady, setWebReady] = useState(!isGatewayWeb || !!gatewayToken());
 
   const location = useLocation();
+  const settingsOrigin = useWorkspaceBeforeSettings();
+  const boardProject = location.pathname.match(/^\/projects\/([^/]+)\/?$/)?.[1];
+  const liveSurface = location.pathname === "/live" || location.pathname.startsWith("/live/");
+  const workSurface = !!boardProject || (liveSurface && !!researchToolsEntry(location));
+  const homeSurface = location.pathname === "/";
+  const projectNavigation = !!boardProject || homeSurface || location.pathname === "/history" || (liveSurface && !workSurface);
+  const settingsSurface = location.pathname === "/settings" || location.pathname.startsWith("/settings/");
+  const slimChrome = projectNavigation || settingsSurface;
+  const screenProject = useLayoutStore(selectActiveProjectId);
+  const activeProject = useRuntimeStore(s => {
+    if (!workSurface) return undefined;
+    if (boardProject) return s.projects.find(p => encodeURIComponent(p.id) === boardProject);
+    const sessionId = location.pathname.slice("/live/".length);
+    const linkedProject = sessionId && s.projects.find(project => project.linked?.some(link => link.sessionId === sessionId));
+    if (linkedProject) return linkedProject;
+    const session = s.sessions.find(row => row.id === sessionId);
+    const id = session?.directory ? projectIdForPath(session.directory, s.projects) : screenProject;
+    return s.projects.find(p => p.id === id);
+  });
+  const temporaryDirectory = (workSurface && !boardProject) || settingsSurface;
+  const closeAfterNavigation = compact || temporaryDirectory;
+  const setSidebarCollapsed = useCallback((value: boolean) => {
+    if (temporaryDirectory || compact) useUiStore.setState({sidebarCollapsed: value});
+    else persistSidebar(value);
+  }, [persistSidebar, temporaryDirectory, compact]);
+  const previousWorkSurface = useRef(false);
   const previousLocation = useRef(location.key);
   useLayoutEffect(() => {
-    if (compact !== previousCompact.current) {
+    if (compact !== previousCompact.current || temporaryDirectory !== previousWorkSurface.current) {
       previousCompact.current = compact;
-      useUiStore.setState({sidebarCollapsed: initialNavigationCollapsed()});
+      previousWorkSurface.current = temporaryDirectory;
+      useUiStore.setState({sidebarCollapsed: temporaryDirectory || initialNavigationCollapsed()});
     }
-  }, [compact]);
+  }, [compact, temporaryDirectory]);
   useEffect(() => {
     const receive = (ev: Event) => {
       const action: DirectoryAction = (ev as CustomEvent<{ action?: DirectoryAction }>).detail?.action ?? "directory";
@@ -75,12 +111,12 @@ export function AppShell() {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
         event.preventDefault();
-        useUiStore.getState().toggleSidebar();
+        setSidebarCollapsed(!useUiStore.getState().sidebarCollapsed);
       }
       if (event.key === "Escape" && !event.defaultPrevented && !useUiStore.getState().sidebarCollapsed) {
         // Give the open picker / portal dialog first refusal on Escape.
         if (document.querySelector('[role="dialog"]:not([data-directory-panel]),[role="menu"]')) return;
-        if (!compactNavigation() && !(event.target instanceof Node && directoryPanel.current?.contains(event.target)) &&
+        if (!temporaryDirectory && !compactNavigation() && !(event.target instanceof Node && directoryPanel.current?.contains(event.target)) &&
             event.target !== directoryTrigger.current) return;
         setSidebarCollapsed(true);
         directoryTrigger.current?.focus();
@@ -92,11 +128,11 @@ export function AppShell() {
       window.removeEventListener(directoryEvent, receive);
       window.removeEventListener("keydown", onKey);
     };
-  }, [setSidebarCollapsed]);
+  }, [setSidebarCollapsed, temporaryDirectory]);
 
   useEffect(() => {
-    if (!sidebarCollapsed && compact && directoryAction.action === "directory") directoryPanel.current?.focus();
-  }, [sidebarCollapsed, compact, directoryAction]);
+    if (!sidebarCollapsed && closeAfterNavigation && directoryAction.action === "directory") directoryPanel.current?.focus();
+  }, [sidebarCollapsed, closeAfterNavigation, directoryAction]);
 
   // A right-click on app chrome must not open the WebView's page menu.
   useNativeContextMenuGuard();
@@ -198,9 +234,9 @@ export function AppShell() {
   useEffect(() => {
     if (previousLocation.current === location.key) return;
     previousLocation.current = location.key;
-    if (compact) setSidebarCollapsed(true);
+    if (closeAfterNavigation) setSidebarCollapsed(true);
     setDirectoryAction({action:"directory", serial: ++serial.current});
-  }, [location.key, compact, setSidebarCollapsed]);
+  }, [location.key, closeAfterNavigation, setSidebarCollapsed]);
 
   // Track native fullscreen: macOS hides the traffic lights there, so headers
   // must drop their traffic-light inset (see useOverlayTitlebar).
@@ -240,14 +276,57 @@ export function AppShell() {
   }
 
   return (
-    <div className={css.shell} data-testid="canvas-shell" data-navigation={sidebarCollapsed ? "collapsed" : "expanded"} data-compact={compact}>
+    <SettingsOrigin.Provider value={settingsOrigin}>
+    <div className={css.shell} data-testid="canvas-shell" data-navigation={sidebarCollapsed ? "collapsed" : "expanded"}
+      data-compact={compact} data-work-surface={workSurface || undefined} data-home-surface={homeSurface || undefined}
+      data-project-navigation={projectNavigation || undefined} data-settings-surface={settingsSurface || undefined}
+      data-overlay-titlebar={overlayTitlebar || undefined}>
       <main className={css.surface}>
-        {overlayTitlebar && <div data-tauri-drag-region className={css.nativeTitlebar} />}
+        {overlayTitlebar && !workSurface && !slimChrome && <div data-tauri-drag-region className={css.nativeTitlebar} />}
+        {slimChrome && (
+          <header className={css.homeHeader} data-tauri-drag-region style={overlayTitlebar ? overlayTitlebarStyle(true) : undefined}>
+            <div className={css.identity} data-tauri-drag-region>
+            <Link className={home.brand} to="/" aria-label={t("items.research")} title={t("items.research")}>{PRODUCT_NAME}</Link>
+            <button type="button" ref={directoryTrigger} className={css.homeToggle} data-testid="workspace-nav-toggle"
+              aria-label={t(sidebarCollapsed ? "sidebar.expand" : "sidebar.collapse")} title={t(sidebarCollapsed ? "sidebar.expand" : "sidebar.collapse")}
+              aria-controls="workspace-directory" aria-expanded={!sidebarCollapsed} onClick={() => {
+                setDirectoryAction({action:"directory", serial:++serial.current});
+                setSidebarCollapsed(!sidebarCollapsed);
+              }}>{sidebarCollapsed ? <Menu size={16}/> : <PanelLeftClose size={16}/>}</button>
+            {boardProject && activeProject && <Link className={css.projectTitle} data-testid="work-parent-project"
+              to={"/projects/" + encodeURIComponent(activeProject.id)}>{activeProject.name}</Link>}
+            </div>
+            <div className={css.headerSpace} data-tauri-drag-region />
+            <HomeActions settingsCurrent={settingsSurface} quickActions={()=>setPaletteOpen(true)}/>
+          </header>
+        )}
+        {workSurface && !boardProject && (
+          <header className={css.workHeader} data-tauri-drag-region style={overlayTitlebar ? overlayTitlebarStyle(true) : undefined}>
+            <div className={css.identity} data-tauri-drag-region>
+            <button type="button" ref={directoryTrigger} className={css.menuButton} data-testid="workspace-nav-toggle"
+              title={t(sidebarCollapsed ? "sidebar.expand" : "sidebar.collapse")} aria-label={t(sidebarCollapsed ? "sidebar.expand" : "sidebar.collapse")}
+              aria-controls="workspace-directory" aria-expanded={!sidebarCollapsed} onClick={() => {
+                setDirectoryAction({action:"directory", serial: ++serial.current});
+                setSidebarCollapsed(!sidebarCollapsed);
+              }}><Menu size={17}/></button>
+            <Link to={activeProject ? "/projects/" + encodeURIComponent(activeProject.id) : "/"}
+              data-testid={activeProject ? "work-parent-project" : undefined}
+              className={css.projectTitle}>{activeProject?.name || t("items.research")}</Link>
+            </div>
+            <div className={css.headerSpace} data-tauri-drag-region />
+            <div className={css.headerActions} role="group" aria-label={t("canvasShell.navigation")} data-testid="canvas-shell-tools">
+              <Link to="/" aria-label={t("items.research")} title={t("items.research")}><Home size={16}/></Link>
+              <button type="button" data-testid="quick-actions-toggle" aria-label={t("commandPalette.ariaLabel")} title={t("commandPalette.ariaLabel")} onClick={()=>setPaletteOpen(true)}><CommandIcon size={16}/></button>
+              <Link to="/settings" aria-label={t("sidebar.settings")} title={t("sidebar.settings")}><Settings size={16}/></Link>
+            </div>
+          </header>
+        )}
         <div className={css.content}><Outlet /></div>
-        {compact && !sidebarCollapsed && <button type="button" className={css.backdrop} aria-label={t("sidebar.collapse")} tabIndex={-1}
+        {closeAfterNavigation && !sidebarCollapsed && <button type="button" className={css.backdrop} aria-label={t("sidebar.collapse")} tabIndex={-1}
           onClick={() => {setSidebarCollapsed(true); directoryTrigger.current?.focus();}} />}
-        <div className={css.navigation} data-testid="floating-left-navigation">
-        <div className={css.tools} role="group" aria-label={t("canvasShell.navigation")} data-testid="canvas-shell-tools">
+        {(!temporaryDirectory || !sidebarCollapsed) && <div className={css.navigation}
+          hidden={projectNavigation && sidebarCollapsed} data-testid="floating-left-navigation">
+        {!workSurface && !slimChrome && <div className={css.tools} role="group" aria-label={t("canvasShell.navigation")} data-testid="canvas-shell-tools">
           <Link className={css.home} to="/" title={t("items.research")} aria-label={t("items.research")}>
             {sidebarCollapsed ? <Home size={16} /> : <img src="/brand/shenyan-studio.png" className="studio-wordmark" alt=""/>}
           </Link>
@@ -257,20 +336,21 @@ export function AppShell() {
               setDirectoryAction({action:"directory", serial: ++serial.current});
               setSidebarCollapsed(!sidebarCollapsed);
             }}>{sidebarCollapsed ? <PanelLeftOpen size={16}/> : <PanelLeftClose size={16}/>}</button>
-          <button type="button" aria-label={t("commandPalette.ariaLabel")} title={t("commandPalette.ariaLabel")}
-            onClick={() => setPaletteOpen(true)}><Search size={16}/></button>
+          <button type="button" data-testid="quick-actions-toggle" aria-label={t("commandPalette.ariaLabel")} title={t("commandPalette.ariaLabel")}
+            onClick={() => setPaletteOpen(true)}><CommandIcon size={16}/></button>
           {sidebarCollapsed && <Link to="/settings" title={t("sidebar.settings")} aria-label={t("sidebar.settings")} aria-current={settingsCurrent}>
             <Settings size={16}/>
           </Link>}
-        </div>
-        {!sidebarCollapsed &&
+        </div>}
+        {(projectNavigation || !sidebarCollapsed) &&
           <div id="workspace-directory" className={css.directory} ref={directoryPanel} tabIndex={-1} data-testid="workspace-directory"
-            data-directory-panel role={compact ? "dialog" : "region"} aria-label={t("canvasShell.directory")}>
-            <Sidebar canvasDirectory={directoryAction}/>
+            data-directory-panel role={closeAfterNavigation ? "dialog" : "region"} aria-label={t("canvasShell.directory")}>
+            {boardProject ? <ProjectDirectory key={boardProject} projectId={activeProject?.id ?? ""}/> :
+              <Sidebar canvasDirectory={directoryAction} homeDirectory={projectNavigation}/>}
           </div>}
-        </div>
+        </div>}
       </main>
-      <StatusBar />
+      <StatusBar className={workSurface ? css.canvasStatus : undefined} />
       <CommandPalette />
       <LinkMenu />
       <JumpPalette />
@@ -282,5 +362,6 @@ export function AppShell() {
       <SettingsRequestDialog />
       <PaneDragGhost />
     </div>
+    </SettingsOrigin.Provider>
   );
 }

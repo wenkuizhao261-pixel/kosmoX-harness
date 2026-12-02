@@ -6,7 +6,6 @@ import {
   Activity,
   ArrowRight,
   FlaskConical,
-  Folder,
   History,
   MessageSquare,
   Plus,
@@ -14,8 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { draftKeyFor, getClient, openDraftScreen, useRuntimeStore } from "@/lib/runtime";
+import { useOpenSession } from "@/lib/useOpenSession";
 import { useIsMobile } from "@/lib/useIsMobile";
-import { useLayoutStore } from "@/lib/layout";
+import { DEFAULT_PROJECT, useLayoutStore } from "@/lib/layout";
+import { useUiStore } from "@/lib/store";
 import type { ProjectInfo } from "@/lib/tauri";
 import { type ResearchWork, type ProjectResearch } from "@/lib/kosmoxResearch";
 import { projectIdForPath } from "@/lib/projectScope";
@@ -27,8 +28,10 @@ import {
   statusLabel,
 } from "@/components/workbench/researchBrief";
 import { isGatewayWeb } from "@/lib/webMode";
+import { researchToolsPath } from "@/lib/researchToolsRoute";
 import { resumeOptions, verifyOlderWorkSessions } from "./resumeResearchWork";
 import { OverviewSheet, OverviewList, OverviewRow } from "./OverviewSheet";
+import { HomeLaunchpad } from "./HomeLaunchpad";
 import { ResearchThread } from "@/components/workbench/ResearchThread";
 import thread from "@/components/workbench/ResearchThread.module.css";
 import { DeskRow } from "./DeskObjects";
@@ -62,6 +65,7 @@ function createEntry(action: "new" | "project" | "directory") {
 
 export function ResearchAtlas({ projectId }: { projectId?: string }) {
   const { t, i18n } = useTranslation(["pages", "nav", "settings","session"]);
+  const resumeChat = useOpenSession();
   const navigate = useNavigate(),
     mobile = useIsMobile();
   const projects = useRuntimeStore((s) => s.projects),
@@ -119,7 +123,10 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
   ) => {
     if (!mobile && !isGatewayWeb)
       useLayoutStore.getState().openSessionEphemeral(sid, pid);
-    navigate("/live/" + encodeURIComponent(sid), {
+    const path = surface && workId
+      ? researchToolsPath(sid, {researchProjectId:pid, researchWorkId:workId, researchSurface:surface})
+      : "/live/" + encodeURIComponent(sid);
+    navigate(path, {
       state: {
         researchProjectId: pid,
         researchWorkId: workId,
@@ -134,11 +141,14 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
       return;
     }
     try {
-      const leaf = mobile ? null : openDraftScreen(p.id, p.path);
+      const leaf = openDraftScreen(p.id, p.path);
       await useRuntimeStore
         .getState()
-        .startDraftInWorkspace(p.path, leaf ? draftKeyFor(leaf) : undefined);
-      navigate("/live", {
+        .startDraftInWorkspace(p.path, draftKeyFor(leaf));
+      const path = surface && work
+        ? researchToolsPath(null, {researchProjectId:p.id, researchWorkId:work.id, researchSurface:surface})
+        : "/live";
+      navigate(path, {
         state: {
           researchProjectId: p.id,
           researchWorkId: work?.id,
@@ -151,6 +161,10 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
     }
   }
   function enter(target: WorkTarget, surface?: Surface) {
+    if (!projectId && !surface) {
+      navigate("/projects/" + encodeURIComponent(target.project.id) + "?work=" + encodeURIComponent(target.work.id));
+      return;
+    }
     const ticket = ++opening.current;
     const running = useRuntimeStore.getState().runningSessions;
     const { active, options } = resumeOptions(
@@ -193,9 +207,6 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
       surface,
     );
   }
-  function goProject(p: ProjectInfo) {
-    navigate("/projects/" + encodeURIComponent(p.id));
-  }
   function updated(w: ResearchWork) {
     return w.headline?.statement || w.focus || t("session:evolution.empty");
   }
@@ -206,10 +217,26 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
     void useRuntimeStore.getState().refreshProjects();
     refresh();
   }
+  async function composeFromHome(text: string, selected?: ProjectInfo) {
+    if (readOnly) return false;
+    try {
+      const runtime = useRuntimeStore.getState();
+      // Phones also render the focused layout leaf; target a fresh draft even
+      // if that screen was previously showing an existing conversation.
+      const leaf = openDraftScreen(selected?.id || DEFAULT_PROJECT, selected?.path);
+      const draftKey = draftKeyFor(leaf);
+      if (selected) await runtime.startDraftInWorkspace(selected.path, draftKey);
+      else runtime.startDraft();
+      useUiStore.getState().setComposerDraft(text);
+      navigate("/live", {state: {researchProjectId: selected?.id, homeDraftKey: draftKey}});
+      return true;
+    } catch {
+      setNotice(t("pages:atlas.openFailed"));
+      return false;
+    }
+  }
   const progress = t("pages:research.progress"),
-    workLabel = t("pages:research.recentWorks"),
     sessionsLabel = t("pages:research.resumeSession");
-  const sessionsTitle = t("pages:atlas.conversations");
   const empty = loading
     ? t("pages:research.readingRecords")
     : t("pages:research.noWork");
@@ -233,19 +260,13 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
       a.name.localeCompare(b.name),
   );
   const suggestion = lead && discussion(lead.work, t);
-  const scope = projectId ? projectId : "home";
   const sessionRows = recentSessions.map((s) => (
     <OverviewRow
       key={s.id}
       name={s.title || t("nav:history.draft")}
       sessionId={s.id}
-      detail={
-        projectId
-          ? undefined
-          : projects.find((p) => p.id === sessionProject(s, projects))?.name
-      }
       meta={s.updated ? time(s.updated) : undefined}
-      onOpen={() => openSession(s, projectId ? targets.trace : undefined)}
+      onOpen={() => openSession(s, targets.trace)}
     />
   ));
   const workRows = works.map((w) => (
@@ -254,41 +275,22 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
       workId={w.work.id}
       name={w.work.title}
       detail={
-        works.length===1 && lead?.work.headline ? undefined : projectId ? updated(w.work) : w.project.name + " · " + updated(w.work)
+        works.length===1 && lead?.work.headline ? undefined : updated(w.work)
       }
       meta={statusLabel(w.work, t)}
       onOpen={() => enter(w)}
     />
   ));
-  const projectRows = sortedProjects.map((p) => (
-    <OverviewRow
-      key={p.id}
-      projectId={p.id}
-      name={p.name}
-      onOpen={() => goProject(p)}
-      detail={
-        data[p.id]?.works[0]?.title ||
-        p.description ||
-        partial(data[p.id]) ||
-        undefined
-      }
-      meta={
-        data[p.id]?.availability === "available"
-          ? t("pages:atlas.workCount", { count: data[p.id].works.length })
-          : undefined
-      }
-    />
-  ));
   return (
     <>
-      <OverviewSheet
-        key={scope}
+      {!projectId ? <HomeLaunchpad projects={sortedProjects} works={works} lead={lead} suggestion={suggestion}
+        lastChat={recentSessions[0] && {id:recentSessions[0].id,title:recentSessions[0].title || t("nav:history.draft")}}
+        onResume={resumeChat} readOnly={readOnly} loading={loading} partial={partialNotice} onDraft={composeFromHome}
+        onHistory={()=>navigate("/history")} onNewProject={openProjects} onEnter={enter}
+        onEvidence={setEvidence} onRefresh={refreshRecords}/> : <OverviewSheet
+        key={projectId}
         projectId={projectId}
-        title={
-          projectId
-            ? project?.name || t("pages:research.project")
-            : t("pages:research.home")
-        }
+        title={project?.name || t("pages:research.project")}
         action={
           <button
             className={sheet.secondary}
@@ -300,7 +302,7 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
           </button>
         }
       >
-        {projectId && !project ? (
+        {!project ? (
           <p className={sheet.empty}>
             {ready
               ? t("pages:research.missingProject")
@@ -323,11 +325,7 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
                 <h2>
                   {lead
                     ? lead.work.headline?.question || lead.work.title
-                    : project || projects.length
-                      ? empty
-                      : ready
-                        ? t("pages:research.homeEmptyProjects")
-                        : t("pages:research.loadingProjects")}
+                    : empty}
                 </h2>
                 {lead && <p>{updated(lead.work)}</p>}
                 {lead?.work.headline && <>
@@ -356,12 +354,10 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
                   <button
                     type="button"
                     className={sheet.primary}
-                    onClick={project ? () => void draft(project) : openProjects}
+                    onClick={() => void draft(project)}
                   >
                     <Plus size={14} />
-                    {project
-                      ? t("pages:research.openWorkbench")
-                      : t("nav:projects.new")}
+                    {t("pages:research.openWorkbench")}
                   </button>
                 )
               )}
@@ -369,53 +365,15 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
             <div className={sheet.columns}>
               <div className={sheet.column}>
                 <OverviewList
-                  id={projectId ? "works" : "projects"}
-                  title={
-                    projectId ? t("pages:atlas.works") : t("nav:items.projects")
-                  }
-                  icon={
-                    projectId ? (
-                      <FlaskConical size={16} />
-                    ) : (
-                      <Folder size={16} />
-                    )
-                  }
-                  empty={
-                    projectId ? empty : t("pages:research.homeEmptyProjects")
-                  }
-                  action={
-                    !projectId &&
-                    !readOnly && (
-                      <button type="button" onClick={openProjects}>
-                        {t("nav:projects.new")}
-                      </button>
-                    )
-                  }
+                  id="works"
+                  title={t("pages:atlas.works")}
+                  icon={<FlaskConical size={16}/>}
+                  empty={empty}
                 >
-                  {projectId ? workRows : projectRows}
+                  {workRows}
                 </OverviewList>
-                {!projectId && sessionRows.length > 0 && (
-                  <OverviewList
-                    id="sessions"
-                    title={sessionsTitle}
-                    icon={<MessageSquare size={16} />}
-                    empty={t("pages:atlas.noSessions")}
-                    action={
-                      <button
-                        type="button"
-                        onClick={() => navigate("/history")}
-                      >
-                        {t("pages:atlas.history")}
-                      </button>
-                    }
-                  >
-                    {sessionRows}
-                  </OverviewList>
-                )}
               </div>
               <div className={sheet.column}>
-                {projectId ? (
-                  <>
                     <OverviewList
                       id="sessions"
                       title={t("pages:atlas.trace")}
@@ -434,17 +392,6 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
                     >
                       {sessionRows}
                     </OverviewList>
-                  </>
-                ) : works.length>1 || projects.length>1 || !lead?.work.headline ? (
-                  <OverviewList
-                    id="works"
-                    title={workLabel}
-                    icon={<FlaskConical size={16} />}
-                    empty={empty}
-                  >
-                    {workRows}
-                  </OverviewList>
-                ) : null}
               </div>
             </div>
             {partialNotice && (
@@ -452,24 +399,10 @@ export function ResearchAtlas({ projectId }: { projectId?: string }) {
                 {partialNotice}
               </p>
             )}
-            {suggestion && lead && !projectId && (
-              <details className={sheet.disclosure}>
-                <summary>{t("pages:research.questions")}</summary>
-                <p>{suggestion.question}</p>
-                <p className={sheet.footnote}>{suggestion.source}</p>
-                <button
-                  type="button"
-                  className={sheet.textAction}
-                  onClick={() => enter(lead)}
-                >
-                  {t("pages:research.sourceWork")}
-                </button>
-              </details>
-            )}
 
           </>
         )}
-      </OverviewSheet>
+      </OverviewSheet>}
       {evidence && <dialog ref={dialog} className={thread.modal} onClose={()=>setEvidence(null)} aria-label={evidence.work.title}>
         <header><strong>{evidence.work.title}</strong><button type="button" aria-label={t("pages:atlas.close")} onClick={()=>dialog.current?.close()}><X size={16}/></button></header>
         <ResearchThread key={evidence.project.id+evidence.work.id} projectId={evidence.project.id}

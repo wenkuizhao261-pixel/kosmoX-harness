@@ -43,6 +43,13 @@
       "out": "缩小",
       "reset": "复原"
     },
+    "typography": {
+      "title": "字体风格",
+      "default": "KosmoX 默认",
+      "sans": "人文无衬线",
+      "serif": "书刊衬线",
+      "system": "系统字体"
+    },
     "fontSize": {
       "title": "字号大小",
       "description": "仅影响会话内容的字号",

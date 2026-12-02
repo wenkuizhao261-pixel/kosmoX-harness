@@ -7,6 +7,9 @@ param(
   [string] $CargoCache,
   [switch] $FusionPreview,
   [switch] $CanvasDesktop,
+  [switch] $ProjectCanvas,
+  [switch] $WorkspaceContinuity,
+  [switch] $ProjectMap,
   [switch] $ReuseFrontend,
   [switch] $Offline
 )
@@ -35,7 +38,10 @@ function Copy-Binary([string]$SourceFile, [string]$DestinationFile) {
 }
 Push-Location -LiteralPath $root
 try {
-  if ($CanvasDesktop -and $FusionPreview) { throw 'Choose one desktop edition.' }
+  if ((@($CanvasDesktop,$ProjectCanvas,$WorkspaceContinuity,$ProjectMap,$FusionPreview) | Where-Object { $_ }).Count -gt 1) { throw 'Choose one desktop edition.' }
+  if (!$TargetDir -and $ProjectMap) { $TargetDir = Join-Path $root 'target/kosmox-project-map' }
+  if (!$TargetDir -and $WorkspaceContinuity) { $TargetDir = Join-Path $root 'target/kosmox-workspace-continuity' }
+  if (!$TargetDir -and $ProjectCanvas) { $TargetDir = Join-Path $root 'target/kosmox-project-canvas' }
   if (!$TargetDir -and $CanvasDesktop) { $TargetDir = Join-Path $root 'target/kosmox-structured-desktop' }
   if (!$TargetDir -and $FusionPreview) { $TargetDir = Join-Path $root 'target/kosmox-fusion-v1' }
   if (!$TargetDir) { $TargetDir = Join-Path $root 'target/kosmox-steps-v1' }
@@ -76,7 +82,7 @@ try {
   & cargo.exe build @cargoFlags -p osd-cli
   if ($LASTEXITCODE) { throw 'The CLI sidecar did not build.' }
   Copy-Binary (Join-Path $target 'osd.exe') (Join-Path $binaries 'osd-x86_64-pc-windows-msvc.exe')
-  $desktopConfig = if ($CanvasDesktop) { 'tauri.canvas-desktop.windows.json' } elseif ($FusionPreview) { 'tauri.fusion-preview.windows.json' } else { 'tauri.desktop.windows.json' }
+  $desktopConfig = if ($ProjectMap) { 'tauri.project-map.windows.json' } elseif ($WorkspaceContinuity) { 'tauri.workspace-continuity.windows.json' } elseif ($ProjectCanvas) { 'tauri.project-canvas.windows.json' } elseif ($CanvasDesktop) { 'tauri.canvas-desktop.windows.json' } elseif ($FusionPreview) { 'tauri.fusion-preview.windows.json' } else { 'tauri.desktop.windows.json' }
   $env:TAURI_CONFIG = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot $desktopConfig)
   & cargo.exe build @cargoFlags -p ai4s-workbench --features tauri/custom-protocol
   if ($LASTEXITCODE) { throw 'Tauri desktop build failed.' }

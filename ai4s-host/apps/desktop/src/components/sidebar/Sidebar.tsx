@@ -38,6 +38,7 @@ import {
 } from "@/components/icons/dsh";
 import { StateDot } from "@/components/icons/dsh/StateDot";
 import css from "./Sidebar.module.css";
+import { HomeDirectory } from "@/app/layout/HomeDirectory";
 import { NewSessionPicker } from "./NewSessionPicker";
 import { useTitleMarquee } from "./useTitleMarquee";
 import { timeAgo } from "@/lib/relativeTime";
@@ -140,7 +141,7 @@ function initialCollapsedProjects(): string[] {
   }
 }
 
-export function Sidebar({canvasDirectory}: {canvasDirectory?: {action: import("@/lib/workspaceDirectory").DirectoryAction; serial:number}} = {}) {
+export function Sidebar({canvasDirectory, homeDirectory = false}: {homeDirectory?: boolean; canvasDirectory?: {action: import("@/lib/workspaceDirectory").DirectoryAction; serial:number}} = {}) {
   const { t } = useTranslation(["nav", "settings", "session"]);
   const navigate = useNavigate();
   const location = useLocation();
@@ -473,7 +474,7 @@ export function Sidebar({canvasDirectory}: {canvasDirectory?: {action: import("@
   useEffect(() => {
     if (!canvasDirectory) return;
     if (canvasDirectory.action === "new" && !webReadOnly) setPicking(true);
-    if (canvasDirectory.action === "project" && !webReadOnly) setProjectMenuOpen(true);
+    if (canvasDirectory.action === "project" && !webReadOnly) setNamingProject(true);
     if (canvasDirectory.action === "search") {
       setSearchExpanded(true);
       searchInput.current?.focus();
@@ -788,6 +789,94 @@ export function Sidebar({canvasDirectory}: {canvasDirectory?: {action: import("@
     );
   };
 
+  const projectMenu = (
+    <DropdownMenu.Root open={projectMenuOpen} onOpenChange={setProjectMenuOpen}>
+      <DropdownMenu.Trigger asChild>
+        <button
+          aria-label={t("projects.new")}
+          title={t("projects.new")}
+          className={css.iconButton}
+        >
+          <IconProjectAddOutlineRegular size={16} />
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={6}
+          className="z-50 min-w-[210px] rounded-card border border-border bg-surface p-1 text-[13px] text-text shadow-pop"
+        >
+          <DropdownMenu.Item
+            onSelect={() => setNamingProject(true)}
+            className="flex cursor-pointer items-center gap-2 rounded-input px-2 py-1.5 outline-none data-[highlighted]:bg-surface-2"
+          >
+            <Plus size={14} className="shrink-0 text-muted" />
+            <span className="truncate">{t("projects.menuScratch")}</span>
+          </DropdownMenu.Item>
+          {!isGatewayWeb && <DropdownMenu.Item
+            onSelect={() => void handleImport()}
+            className="flex cursor-pointer items-center gap-2 rounded-input px-2 py-1.5 outline-none data-[highlighted]:bg-surface-2"
+          >
+            <FolderInput size={14} className="shrink-0 text-muted" />
+            <span className="truncate">{t("projects.menuExisting")}</span>
+          </DropdownMenu.Item>}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+  const creationDialogs = <>
+    {picking && (
+      <NewSessionPicker
+        onClose={() => setPicking(false)}
+        onPick={(id) => {
+          setPicking(false);
+          const p = projects.find((x) => x.id === id);
+          if (p) void openProjectScreen(p);
+          else startNew();
+        }}
+        // Creating a project needs the local filesystem — not on the web.
+        onNewProject={
+          isGatewayWeb
+            ? undefined
+            : () => {
+                setPicking(false);
+                setSessionAfterProject(true);
+                setNamingProject(true);
+              }
+        }
+      />
+    )}
+    {namingProject && (
+      <NameProjectDialog
+        defaultName=""
+        title={t("projects.nameTitle")}
+        subtitle={t("projects.nameSubtitle")}
+        placeholder={t("projects.namePlaceholder")}
+        busy={createBusy}
+        onSave={(v) => void submitNewProject(v)}
+        onCancel={() => {
+          if (createBusy) return;
+          setNamingProject(false);
+          setSessionAfterProject(false);
+        }}
+      />
+    )}
+    {pendingImportPath && (
+      <ImportProjectDialog
+        path={pendingImportPath}
+        busy={importBusy}
+        onImport={(mode) => void submitImport(mode)}
+        onCancel={() => {
+          if (!importBusy) setPendingImportPath(null);
+        }}
+      />
+    )}
+  </>;
+  if (homeDirectory) return <>
+    <HomeDirectory projects={projects} recencyOf={recencyOf} create={webReadOnly ? undefined : projectMenu}
+      searchRequest={canvasDirectory?.action === "search" ? canvasDirectory.serial : undefined}/>
+    {creationDialogs}
+  </>;
   return (
     <div
       ref={railRef}
@@ -970,87 +1059,10 @@ export function Sidebar({canvasDirectory}: {canvasDirectory?: {action: import("@
             </div>
             <div className={cn(css.headerActions, searchExpanded && css.headerActionsHidden)}>
               {/* The gateway can create a managed project. Folder import needs the native picker. */}
-              <DropdownMenu.Root open={projectMenuOpen} onOpenChange={setProjectMenuOpen}>
-                <DropdownMenu.Trigger asChild>
-                  <button
-                    aria-label={t("projects.new")}
-                    title={t("projects.new")}
-                    className={css.iconButton}
-                  >
-                    <IconProjectAddOutlineRegular size={16} />
-                  </button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    align="end"
-                    sideOffset={6}
-                    className="z-50 min-w-[210px] rounded-card border border-border bg-surface p-1 text-[13px] text-text shadow-pop"
-                  >
-                    <DropdownMenu.Item
-                      onSelect={() => setNamingProject(true)}
-                      className="flex cursor-pointer items-center gap-2 rounded-input px-2 py-1.5 outline-none data-[highlighted]:bg-surface-2"
-                    >
-                      <Plus size={14} className="shrink-0 text-muted" />
-                      <span className="truncate">{t("projects.menuScratch")}</span>
-                    </DropdownMenu.Item>
-                    {!isGatewayWeb && <DropdownMenu.Item
-                      onSelect={() => void handleImport()}
-                      className="flex cursor-pointer items-center gap-2 rounded-input px-2 py-1.5 outline-none data-[highlighted]:bg-surface-2"
-                    >
-                      <FolderInput size={14} className="shrink-0 text-muted" />
-                      <span className="truncate">{t("projects.menuExisting")}</span>
-                    </DropdownMenu.Item>}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
+              {projectMenu}
             </div>
           </div>
-          {picking && (
-            <NewSessionPicker
-              onClose={() => setPicking(false)}
-              onPick={(id) => {
-                setPicking(false);
-                const p = projects.find((x) => x.id === id);
-                if (p) void openProjectScreen(p);
-                else startNew();
-              }}
-              // Creating a project needs the local filesystem — not on the web.
-              onNewProject={
-                isGatewayWeb
-                  ? undefined
-                  : () => {
-                      setPicking(false);
-                      setSessionAfterProject(true);
-                      setNamingProject(true);
-                    }
-              }
-            />
-          )}
-          {namingProject && (
-            <NameProjectDialog
-              defaultName={t("projects.new")}
-              title={t("projects.nameTitle")}
-              subtitle={t("projects.nameSubtitle")}
-              placeholder={t("projects.namePlaceholder")}
-              busy={createBusy}
-              onSave={(v) => void submitNewProject(v)}
-              onCancel={() => {
-                if (createBusy) return;
-                setNamingProject(false);
-                setSessionAfterProject(false);
-              }}
-            />
-          )}
-          {pendingImportPath && (
-            <ImportProjectDialog
-              path={pendingImportPath}
-              busy={importBusy}
-              onImport={(mode) => void submitImport(mode)}
-              onCancel={() => {
-                if (!importBusy) setPendingImportPath(null);
-              }}
-            />
-          )}
+          {creationDialogs}
 
           {searching ? (
             // DSH search body: a flat list of matching sessions, each with the

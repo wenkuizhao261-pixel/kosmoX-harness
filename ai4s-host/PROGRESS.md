@@ -1,5 +1,19 @@
 # Progress
 
+2026-12-02 02:45 · Project, Work and free canvases fill the window beneath translucent navigation, conversation and controls. Windows desktop checks confirmed readable light and dark panels, unchanged pan when switching conversations, and usable Dim0 tools at narrow widths.
+
+2026-12-02 02:26 · Project and Work canvases now share a directory of research and native conversations. Switching chats preserves the open Work, expanded step and camera. The packaged desktop verified both directory and canvas clicks using two Works and a shared meeting transcript.
+
+2026-12-02 01:03 · The desktop project canvas keeps its Agent on the right. Review drafts and Settings round trips retain the originating Work or conversation. The packaged app verified project creation, remembered drafts, fixed page controls, and opening a recorded research step from the project overview.
+
+2026-12-02 00:17 · Home, history and ordinary conversations share the project rail. Opening a conversation restores its messages directly, while a project opens its Dim0 canvas. Packaged Windows checks covered drafts, history, reload, filter retention and the compact drawer.
+
+2026-12-01 · Home opens each project on its editable Dim0 board. Empty projects retain placed material across restarts. Named research opens in the same project, where a researcher can pin a judgment and reopen its original record. Desktop acceptance followed two Works, a spreadsheet cell into an Agent draft, and a fixed Goldstone reading. The packaged web client also verified historical file bytes and read-only access.
+
+2026-11-30 · Home now groups projects in a searchable rail and keeps recent Work close to the research input. Appearance offers four saved interface typefaces. The packaged desktop verified the draft survives a settings visit and the native board retains its own typography.
+
+2026-11-30 22:12 · The desktop Work view now has a compact project header and a floating conversation on the left of the Dim0 board. The packaged app reopened the Goldstone Work, its research thread and its fixed evidence. Navigation, board interactions and mobile overview layouts passed their checks.
+
 2026-11-29 14:30 · The configured Codex model used the desktop ACP adapter to open a research step, edit a measured value and close the step. The 0.1.3 research service retries capture once and records a missing boundary when both attempts fail. [Codex session](../outputs/codex-research-steps/acp-configured.json) · [Capture failures](../outputs/research-steps-v1/codex-capture-failures.json).
 
 2026-11-29 · Each Work can save a research step's opening and closing workspace, revise its working agreement and keep checks tied to the version used. A fresh native OpenCode session recovered the original agreement with just the Work ID. The packaged Gateway UI also recovered the early checks after 55 revisions. [Desktop acceptance](../outputs/step-agreement-v1/acceptance.json) · [Agent handoff](../outputs/research-steps-v1/native-agent.json).

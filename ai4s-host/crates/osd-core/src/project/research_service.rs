@@ -67,6 +67,12 @@ pub struct Scope {
 }
 
 impl Scope {
+    pub fn open_project(env: &Env, project: &str) -> Result<Self, Error> {
+        let (stub, workspace, records) = super::research_paths(env, project).map_err(|_| Error::unavailable())?;
+        let (project_id, copy_id) = kosmox_project::registered_scope(&stub, &records, project)
+            .map_err(|_| Error::unavailable())?;
+        Ok(Self { workspace, records, project_id, copy_id })
+    }
     pub fn bind_step_session(&self, work: &str, runtime: &str, native: &str, connection: &str) -> Result<(), Error> {
         self.invoke("session.bind", json!({"work_id":work,"runtime":runtime,"native_id":native,"connection_id":connection}), "local-user").map(|_| ())
     }

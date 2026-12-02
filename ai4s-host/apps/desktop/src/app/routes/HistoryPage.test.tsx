@@ -81,7 +81,7 @@ afterEach(() => {
 async function openHistory(): Promise<BoundFunctions<typeof queries>> {
   renderAt("/history");
   await screen.findByPlaceholderText("Search conversations");
-  const page = within(screen.getByRole("main"));
+  const page = within(screen.getByRole("region", { name: "All sessions" }));
   await page.findByText("today's analysis");
   return page;
 }

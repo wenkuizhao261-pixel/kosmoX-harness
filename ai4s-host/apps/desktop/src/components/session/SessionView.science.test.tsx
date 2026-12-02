@@ -25,6 +25,13 @@ it("keeps the unsent conversation in its own dock while the researcher inspects 
   const agent = screen.getByRole("complementary", { name: "Agent" });
   const draft = within(agent).getByRole("textbox", { name: "Ask anything" });
   const user = userEvent.setup();
+  const resize = within(agent).getByRole("separator");
+  const initialWidth = Number(resize.getAttribute("aria-valuenow"));
+  resize.focus();
+  await user.keyboard("{ArrowRight}");
+  expect(resize).toHaveAttribute("aria-valuenow", String(initialWidth + 24));
+  expect(localStorage.getItem("kosmox.workbench.agentWidth")).toBe(String(initialWidth + 24));
+  await user.keyboard("{ArrowLeft}");
   await user.type(draft, "Check that figure again");
   await user.click(screen.getByTestId("work-agent-hide"));
   expect(agent).not.toBeVisible();

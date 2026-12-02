@@ -963,6 +963,7 @@ export function Composer({
   return (
     <div
       {...webDrop}
+      data-composer
       className={cn(
         // A capsule with no layout border: a hairline ring plus a soft wide
         // shadow (after DSH's composer card), so it floats over the thread.

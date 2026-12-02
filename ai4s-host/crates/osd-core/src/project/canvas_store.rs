@@ -7,19 +7,20 @@ mod packed_rows;
 mod publications;
 use crate::{env::Env, kosmox_project::is_link};
 pub use publications::Publication;
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    io::{ErrorKind, Read},
+    io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
     time::Duration,
 };
 
 const DOCUMENT_LIMIT: usize = 32 * 1024 * 1024;
-const MATERIAL_LIMIT: usize = 8 * 1024 * 1024;
+const WORK_MATERIAL_LIMIT: usize = 8 * 1024 * 1024;
+pub(crate) const PROJECT_MATERIAL_LIMIT: usize = 64 * 1024 * 1024;
 type Result<T> = std::result::Result<T, String>;
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -42,6 +43,9 @@ CREATE TABLE IF NOT EXISTS canvas_events(seq INTEGER PRIMARY KEY, kind TEXT NOT 
 // All commands obtain this binding from Scope::open before inspecting either root.
 pub struct CanvasStore {
     scope: Scope,
+    project_board: bool,
+    // The renderer uses the archive field workId as its board namespace.
+    // A project board has a distinct namespace outside the set of Work IDs.
     work: String,
 }
 
@@ -175,8 +179,24 @@ impl CanvasStore {
     pub fn open(env: &Env, project: &str, work: &str) -> Result<Self> {
         Ok(Self {
             scope: Scope::open(env, project, work).map_err(|e| e.message.to_owned())?,
+            project_board: false,
             work: work.into(),
         })
+    }
+    pub fn open_project(env: &Env, project: &str) -> Result<Self> {
+        let scope = Scope::open_project(env, project).map_err(|e| e.message.to_owned())?;
+        let work = format!("project-{}", scope.copy_id);
+        Ok(Self {
+            scope,
+            project_board: true,
+            work,
+        })
+    }
+    fn material_limit(&self) -> usize {
+        if self.project_board { PROJECT_MATERIAL_LIMIT } else { WORK_MATERIAL_LIMIT }
+    }
+    pub fn board_key(&self) -> &str {
+        &self.work
     }
     pub fn project_id(&self) -> &str {
         &self.scope.project_id
@@ -185,21 +205,44 @@ impl CanvasStore {
         &self.scope.copy_id
     }
     fn work_root(&self) -> PathBuf {
-        self.scope.records.join(".kosmox/works").join(&self.work)
+        if self.project_board {
+            self.scope.records.join(".kosmox")
+        } else {
+            self.scope.records.join(".kosmox/works").join(&self.work)
+        }
     }
-    pub fn connection(&self) -> Result<Connection> {
+    fn database_path(&self) -> Result<PathBuf> {
         let dir = self.work_root();
-        for file in [
-            "collaboration.sqlite",
-            "collaboration.sqlite-journal",
-            "collaboration.sqlite-wal",
-            "collaboration.sqlite-shm",
-        ] {
-            if optional_meta(&dir.join(file))?.is_some_and(|m| !m.is_file()) {
-                return Err("Invalid Work storage file.".into());
+        let name = if self.project_board {
+            format!("project-canvas-{}.sqlite", self.copy_id())
+        } else {
+            "collaboration.sqlite".into()
+        };
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            if optional_meta(&dir.join(format!("{name}{suffix}")))?.is_some_and(|m| !m.is_file()) {
+                return Err("Invalid canvas storage file.".into());
             }
         }
-        let mut conn = Connection::open(dir.join("collaboration.sqlite")).map_err(err)?;
+        Ok(dir.join(name))
+    }
+    fn verify_binding(&self, conn: &Connection) -> Result<()> {
+        let valid:bool=conn.query_row("SELECT EXISTS(SELECT 1 FROM canvas_identity WHERE singleton=1 AND project=? AND copy=? AND work=? AND version=1)",params![self.scope.project_id,self.scope.copy_id,self.work],|r|r.get(0)).map_err(err)?;
+        if !valid {
+            return Err("Collaboration store binding or schema mismatch.".into());
+        }
+        Ok(())
+    }
+    fn read_connection(&self) -> Result<Option<Connection>> {
+        // A read of an unopened board, including a legacy Work, must not initialize a database.
+        let path = self.database_path()?;
+        if optional_meta(&path)?.is_none() { return Ok(None); }
+        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+        conn.busy_timeout(Duration::from_secs(5)).map_err(err)?;
+        self.verify_binding(&conn)?;
+        Ok(Some(conn))
+    }
+    pub fn connection(&self) -> Result<Connection> {
+        let mut conn = Connection::open(self.database_path()?).map_err(err)?;
         conn.busy_timeout(Duration::from_secs(5)).map_err(err)?;
         // Open initialized databases without an exclusive write transaction.
         let initialized:bool=conn.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='canvas_identity')",[],|r|r.get(0)).map_err(err)?;
@@ -215,10 +258,7 @@ impl CanvasStore {
             .map_err(err)?;
             tx.commit().map_err(err)?;
         }
-        let valid:bool=conn.query_row("SELECT EXISTS(SELECT 1 FROM canvas_identity WHERE singleton=1 AND project=? AND copy=? AND work=? AND version=1)",params![self.scope.project_id,self.scope.copy_id,self.work],|r|r.get(0)).map_err(err)?;
-        if !valid {
-            return Err("Collaboration store binding or schema mismatch.".into());
-        }
+        self.verify_binding(&conn)?;
         Ok(conn)
     }
     fn is_doc(&self, v: &Value, page: &str) -> bool {
@@ -231,6 +271,7 @@ impl CanvasStore {
         json!({"schema":"kosmox.dim0.page/1","projectId":self.scope.project_id,"copyId":self.scope.copy_id,"workId":self.work,"pageId":page,"revision":rev,"document":document})
     }
     fn legacy(&self, page: &str) -> Result<Option<Value>> {
+        if self.project_board { return Ok(None); }
         if !valid_page(page) {
             return Err("Invalid page.".into());
         }
@@ -260,9 +301,9 @@ impl CanvasStore {
         if !valid_page(page) {
             return Err("Invalid page.".into());
         }
-        let conn = self.connection()?;
-        let head = head_revision(&conn, page)?;
-        if head.is_none() {
+        let connection = self.read_connection()?;
+        let current = connection.as_ref().map(|conn| head_revision(conn, page)).transpose()?.flatten();
+        let (Some(conn), Some(head)) = (connection, current) else {
             let v = self
                 .legacy(page)?
                 .unwrap_or_else(|| self.envelope(page, 0, Value::Null));
@@ -270,8 +311,8 @@ impl CanvasStore {
                 return Err("Page revision unavailable.".into());
             }
             return Ok(v);
-        }
-        let rev = revision.unwrap_or(head.unwrap());
+        };
+        let rev = revision.unwrap_or(head);
         let (meta, names): (String, String) = conn
             .query_row(
                 "SELECT metadata,names FROM canvas_frames WHERE page=? AND rev=?",
@@ -310,17 +351,17 @@ impl CanvasStore {
         Ok(record)
     }
     pub fn pages(&self) -> Result<Vec<String>> {
-        let conn = self.connection()?;
-        let mut stmt = conn
-            .prepare("SELECT DISTINCT page FROM canvas_frames")
-            .map_err(err)?;
-        let mut pages: BTreeSet<String> = stmt
-            .query_map([], |r| r.get(0))
-            .map_err(err)?
-            .collect::<rusqlite::Result<_>>()
-            .map_err(err)?;
+        let mut pages = BTreeSet::<String>::new();
+        let connection = self.read_connection()?;
+        if let Some(conn) = &connection {
+            let mut stmt = conn.prepare("SELECT DISTINCT page FROM canvas_frames").map_err(err)?;
+            let rows = stmt.query_map([], |r| r.get(0)).map_err(err)?;
+            for row in rows {
+                pages.insert(row.map_err(err)?);
+            }
+        }
         let dir = self.work_root().join("dim0");
-        if optional_meta(&dir)?.is_some() {
+        if !self.project_board && optional_meta(&dir)?.is_some() {
             for item in fs::read_dir(dir).map_err(err)? {
                 let entry = item.map_err(err)?;
                 let name = entry.file_name();
@@ -336,8 +377,10 @@ impl CanvasStore {
                 }
             }
         }
-        for page in tx_catalogue_archives(&conn)? {
-            pages.remove(&page);
+        if let Some(conn) = &connection {
+            for page in tx_catalogue_archives(conn)? {
+                pages.remove(&page);
+            }
         }
         Ok(pages.into_iter().collect())
     }
@@ -523,13 +566,53 @@ impl CanvasStore {
             file.push(part);
             optional_meta(&file)?.ok_or("Workspace file unavailable.")?;
         }
-        if !optional_meta(&file)?.is_some_and(|m| m.is_file() && m.len() <= MATERIAL_LIMIT as u64) {
+        if !optional_meta(&file)?.is_some_and(|m| m.is_file() && m.len() <= self.material_limit() as u64) {
             return Err("File type or size is unsupported.".into());
         }
         Ok(file)
     }
     fn read_path(&self, rel: &str) -> Result<Vec<u8>> {
-        ordinary_bytes(&self.material_path(rel)?, MATERIAL_LIMIT)
+        ordinary_bytes(&self.material_path(rel)?, self.material_limit())
+    }
+    pub fn read_workspace_material(&self, path: &str) -> Result<Vec<u8>> {
+        self.read_path(&public_path(path)?)
+    }
+    /// Store an explicitly supplied file at the project root. Publishing complete
+    /// bytes without clobbering makes an identical import safe to replay.
+    pub fn import_material(&self, name: &str, bytes: &[u8]) -> Result<Value> {
+        if !self.project_board || name.contains(['/', '\\']) || name.len() > 240 || bytes.len() > self.material_limit() {
+            return Err("Unsupported project file name or size.".into());
+        }
+        let rel = public_path(name)?;
+        let digest = sha(bytes);
+        let destination = self.scope.workspace.join(&rel);
+        let same_file = || -> Result<()> {
+            if self.read_path(&rel)? != bytes { return Err("A different file already has this name in the project.".into()); }
+            Ok(())
+        };
+        if optional_meta(&destination)?.is_some() {
+            same_file()?;
+        } else {
+            let mut staged = tempfile::Builder::new().prefix(".canvas-import-")
+                .tempfile_in(&self.scope.workspace).map_err(err)?;
+            staged.write_all(bytes).map_err(err)?;
+            staged.as_file().sync_all().map_err(err)?;
+            match staged.persist_noclobber(&destination) {
+                Ok(_) => (),
+                Err(e) if e.error.kind() == ErrorKind::AlreadyExists => same_file()?,
+                Err(e) => return Err(err(e.error)),
+            }
+        }
+        self.pin(&rel, bytes, &digest)?;
+        Ok(json!({"path":rel,"revision":digest,"bytes":bytes.len()}))
+    }
+    /// Caller must hold authorization for this particular native dropped file.
+    pub fn import_selected_path(&self, path: &Path) -> Result<Value> {
+        if !path.is_absolute() { return Err("Invalid selected file.".into()); }
+        let name = path.file_name().and_then(|v| v.to_str()).ok_or("Invalid file name.")?;
+        public_path(name)?;
+        let bytes = ordinary_bytes(path, self.material_limit())?;
+        self.import_material(name, &bytes)
     }
     fn pin(&self, rel: &str, bytes: &[u8], digest: &str) -> Result<()> {
         let mut conn = self.connection()?;
@@ -601,7 +684,7 @@ impl CanvasStore {
             "representation":representation,"mime":mime,"bytes":bytes})
     }
     fn pinned(&self, rel: &str, digest: &str) -> Result<Option<Vec<u8>>> {
-        let conn = self.connection()?;
+        let Some(conn) = self.read_connection()? else { return Ok(None); };
         let found: bool = conn
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM canvas_materials WHERE path=? AND hash=?)",
@@ -658,7 +741,7 @@ impl CanvasStore {
                 };
                 if info.is_dir() && depth < 5 {
                     dirs.push_back((path, depth + 1));
-                } else if info.is_file() && info.len() <= MATERIAL_LIMIT as u64 && supported(&path)
+                } else if info.is_file() && info.len() <= self.material_limit() as u64 && supported(&path)
                 {
                     if let Ok(rel) = path.strip_prefix(&self.scope.workspace) {
                         out.push(rel.to_string_lossy().replace('\\', "/"));
@@ -670,7 +753,7 @@ impl CanvasStore {
         Ok(out)
     }
     pub fn changes(&self, after: u64, limit: usize) -> Result<Vec<Value>> {
-        let conn = self.connection()?;
+        let Some(conn) = self.read_connection()? else { return Ok(Vec::new()); };
         let mut stmt=conn.prepare("SELECT seq,kind,object,revision,at FROM canvas_events WHERE seq>? ORDER BY seq LIMIT ?").map_err(err)?;
         let rows=stmt.query_map(params![after,limit.clamp(1,200)],|r|Ok(json!({"seq":r.get::<_,i64>(0)?,"kind":r.get::<_,String>(1)?,"object":r.get::<_,String>(2)?,"revision":r.get::<_,String>(3)?,"at":r.get::<_,String>(4)?}))).map_err(err)?;
         rows.collect::<rusqlite::Result<_>>().map_err(err)

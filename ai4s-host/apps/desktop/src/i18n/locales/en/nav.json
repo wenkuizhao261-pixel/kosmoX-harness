@@ -1,4 +1,6 @@
 {
+  "home": {
+    "conversations": "Conversations","myProjects":"My projects","pinned":"Pinned","recent":"Recent","thisYear":"This year","noPins":"No pinned projects.","noProjects":"No projects yet."},
   "canvasResources": {"drag":"Drag to move this view","view":"Canvas view","in":"Zoom in","out":"Zoom out","fit":"Restore canvas view"},
   "canvasShell": {
     "directory": "Workspace directory",
@@ -176,13 +178,14 @@
     }
   },
   "commandPalette": {
-    "ariaLabel": "Command palette",
-    "placeholder": "Type a command…",
-    "noResults": "No results.",
+    "prompts": {"audit":"Use kx-research-review to check the sources in this report. Trace the reported values and figures to their evidence and tell me what you could verify. If the report is unclear, ask which one to review.","analyze":"Analyze the selected data. Show the relevant results and the evidence for them. If the source is unclear, ask which data to use."},
+    "ariaLabel": "Quick actions",
+    "placeholder": "Find an action…",
+    "noResults": "No matching actions.",
     "actions": {
       "newSession": "New session",
-      "analyzeData": "Analyze my data (new workflow)",
-      "auditReport": "Audit a report (traceability review)",
+      "analyzeData": "Analyze my data",
+      "auditReport": "Review report sources",
       "openNotebooks": "Open notebooks",
       "manageSkills": "Manage skills",
       "openSettings": "Open settings",
