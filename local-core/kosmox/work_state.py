@@ -150,7 +150,15 @@ def _refs(folder, work, scope, refs):
             if role not in ROLES:
                 _fail("Unknown evidence role")
             ref = {k: v for k, v in ref.items() if k != "role"}
-        if isinstance(ref, dict) and ref.get("kind") == "change":
+        if isinstance(ref, dict) and ref.get("kind") == "assessment":
+            from . import step_agreement
+            _keys(ref, {"kind", "step_id", "agreement_revision", "assessment_revision"})
+            assessment = step_agreement.dispatch(folder, "assessment.get", {"work_id":work.name,
+                "step_id":ref["step_id"], "assessment_revision":ref["assessment_revision"]}, "local-user")
+            if type(ref["agreement_revision"]) is not int or assessment["agreement_revision"] != ref["agreement_revision"]:
+                _fail("Assessment belongs to another agreement", "CONFLICT")
+            fixed = dict(ref)
+        elif isinstance(ref, dict) and ref.get("kind") == "change":
             _keys(ref, {"kind", "change_id"})
             row = evolution._lookup(work, {"project_id": scope["project_id"], "work_id": work.name}, ref["change_id"])
             fixed = {"kind": "change", "change_id": row["change_id"]}

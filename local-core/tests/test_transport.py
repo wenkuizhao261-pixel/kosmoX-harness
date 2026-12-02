@@ -48,6 +48,19 @@ class TransportTests(unittest.TestCase):
             body = json.loads(responses[3]["result"]["content"][0]["text"])
             self.assertEqual(body["work_id"], work)
 
+    def test_recall_only_session_cannot_invoke_hidden_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            core.init_project(tmp)
+            work = core.create_work(tmp, "Handoff")["work_id"]
+            listing, denied = self.exchange("mcp", tmp, [
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                 "params": {"name": "kosmox_note", "arguments": {"text": "unexpected"}}},
+            ], work, "--only-tool", "kosmox_route_recall")
+            self.assertEqual([t["name"] for t in listing["result"]["tools"]], ["kosmox_route_recall"])
+            self.assertTrue(denied["result"]["isError"])
+            self.assertEqual(json.loads(denied["result"]["content"][0]["text"])["code"], "FORBIDDEN")
+
     def test_host_actor_owns_the_receipt_across_processes(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

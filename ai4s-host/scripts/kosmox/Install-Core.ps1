@@ -2,9 +2,9 @@
 param()
 $ErrorActionPreference = 'Stop'
 $packageDir = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../runtime/kosmox')).Path
-$version = '0.1.8'
+$version = '0.1.10'
 $wheel = Join-Path $packageDir "kosmox_local_core-$version-py3-none-any.whl"
-$expected = '8e93f550cacf50be03be332fde9a7a31e9c2d7c58db47d63cbe9d979ad693ce9'
+$expected = '52727f1567068712c8d8c1b9a221cac068ad14507dac07df6dee76e41cff7c64'
 if ((Get-FileHash -LiteralPath $wheel -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
     throw 'The bundled research core does not match its pinned digest.'
 }

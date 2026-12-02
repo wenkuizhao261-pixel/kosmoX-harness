@@ -8,8 +8,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 if (!$Python) {
-  $Python = Join-Path $root 'runtime/kosmox/.venv-0.1.8/Scripts/python.exe'
-  if (!(Test-Path -LiteralPath (Join-Path $root 'runtime/kosmox/.venv-0.1.8/.kosmox-ready'))) { & (Join-Path $PSScriptRoot 'Install-Core.ps1') }
+  $Python = Join-Path $root 'runtime/kosmox/.venv-0.1.10/Scripts/python.exe'
+  if (!(Test-Path -LiteralPath (Join-Path $root 'runtime/kosmox/.venv-0.1.10/.kosmox-ready'))) { & (Join-Path $PSScriptRoot 'Install-Core.ps1') }
 }
 if (!(Test-Path -LiteralPath $Python)) { throw 'Set KOSMOX_PYTHON or pass -Python with the Python that has kosmox-local-core installed.' }
 $Python = (Resolve-Path -LiteralPath $Python).Path

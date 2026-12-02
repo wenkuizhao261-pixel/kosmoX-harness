@@ -522,8 +522,23 @@ describe("AcpRuntime", () => {
     const { runtime, events, sessionId } = await connected((msg, a) => {
       if (msg.method === "session/prompt") a.reply(msg.id, { stopReason: "max_tokens" });
     });
-    await runtime.sendPrompt(sessionId, "write a novel");
+    expect(await runtime.promptWithStopReason(sessionId, "write a novel")).toBe("max_tokens");
     expect(events.find((e) => e.type === "error")).toMatchObject({ message: "the turn stopped: max_tokens" });
+  });
+
+  it.each(["confirmed", "disconnected"])("preserves the native cancel receipt when %s", async (outcome) => {
+    let promptId: unknown;
+    const { runtime, sessionId } = await connected((msg, agent) => {
+      if (msg.method === "session/prompt") promptId = msg.id;
+      if (msg.method === "session/cancel") {
+        if (outcome === "confirmed") agent.reply(promptId, { stopReason: "cancelled" });
+        else agent.die("connection lost after the cancel notification");
+      }
+    });
+    const prompt = runtime.promptWithStopReason(sessionId, "review the evidence");
+    await vi.waitFor(() => expect(promptId).toBeDefined());
+    await runtime.abortSession(sessionId);
+    expect(await prompt).toBe(outcome === "confirmed" ? "cancelled" : undefined);
   });
 
   it("cancels with a notification, since session/cancel has no response", async () => {

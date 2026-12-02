@@ -19,6 +19,7 @@ import { sshConnect, sshConnectTool } from "./ssh";
 import { kosmoxProjectTool, kosmoxSpectrumTool, projectAction, spectrumAction, residentProjectGuidance, type ProjectAction, type SpectrumAction } from "./kosmox";
 import { kosmoxResearchStepTool, researchStepAction, type StepAction, recordChangeTool, readEvolutionTool, workStateTools, operationTools, workChangeAction, type WorkChangeInput } from "./kosmox";
 import {canvasPublicationTool, publishCanvas, type CanvasPublication} from "./kosmox";
+import { reviewRoutingAction, reviewRoutingTools } from "./kosmox";
 
 type ToolContext = {
   sessionID: string;
@@ -50,6 +51,15 @@ export default Plugin.define({
           content:await publishCanvas(await workspaceOf(context.sessionID),input,context.sessionID,context.signal),
         }),
       });
+      for (const definition of reviewRoutingTools) {
+        editor.add({
+          ...definition, options: { codemode: false },
+          execute: async (input: {work_id: string} & Record<string, unknown>, context: ToolContext) => ({
+            content: await reviewRoutingAction(await workspaceOf(context.sessionID), definition.name, input,
+              context.sessionID, context.messageID, context.signal),
+          }),
+        });
+      }
       for (const definition of [recordChangeTool, readEvolutionTool, ...workStateTools, ...operationTools]) {
         editor.add({...definition, options: {codemode: false},
           execute: async (input: WorkChangeInput, context: ToolContext) => ({

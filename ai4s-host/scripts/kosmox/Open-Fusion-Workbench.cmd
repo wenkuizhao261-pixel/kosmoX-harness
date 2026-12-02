@@ -17,6 +17,6 @@ if not defined KOSMOX_FUSION_PROFILE if not "%~1"=="--empty" if exist "%~dp0..\.
 if not defined KOSMOX_FUSION_PROFILE set "KOSMOX_FUSION_PROFILE=%LOCALAPPDATA%\KosmoX-Fusion-Preview"
 set "KOSMOX_DESKTOP_PROFILE=%KOSMOX_FUSION_PROFILE%"
 set "WEBVIEW2_USER_DATA_FOLDER=%KOSMOX_FUSION_PROFILE%\webview"
-set "KOSMOX_PYTHON=%~dp0..\..\runtime\kosmox\.venv-0.1.8\Scripts\python.exe"
-set "PATH=%~dp0..\..\runtime\kosmox\.venv-0.1.8\Scripts;%PATH%"
+set "KOSMOX_PYTHON=%~dp0..\..\runtime\kosmox\.venv-0.1.10\Scripts\python.exe"
+set "PATH=%~dp0..\..\runtime\kosmox\.venv-0.1.10\Scripts;%PATH%"
 start "" /D "%~dp0..\..\target\kosmox-fusion-v1\debug" "%KX_FUSION_EXE%"

@@ -17,7 +17,7 @@
 
 双击 [Start-Web-Workbench.cmd](Start-Web-Workbench.cmd) 可启动本地 Gateway 和专用浏览器窗口。网页模式默认地址为 `http://127.0.0.1:46172`。在启动控制台按 Ctrl+C 可关闭本次 Gateway 和它启动的 OpenCode。
 
-首次启动会检查科研 Python 环境，需要时调用 [Install-Core.ps1](Install-Core.ps1) 校验并安装随仓 wheel。当前版本使用 `runtime/kosmox/.venv-0.1.8/Scripts/python.exe`。在 Gateway 中新建项目时使用的运行时资源来自当前工作树，科研工具的子进程继承 `KOSMOX_PYTHON`。
+首次启动会检查科研 Python 环境，需要时调用 [Install-Core.ps1](Install-Core.ps1) 校验并安装随仓 wheel。当前版本使用 `runtime/kosmox/.venv-0.1.10/Scripts/python.exe`。在 Gateway 中新建项目时使用的运行时资源来自当前工作树，科研工具的子进程继承 `KOSMOX_PYTHON`。
 
 项目保存在 `%LOCALAPPDATA%/KosmoX-AI4S/projects`；独立配置、模型登录和浏览器数据位于同一目录下相应的子目录。首次使用模型时，在此工作台的独立配置中设置提供方。创建项目与浏览本地页面无需商业模型。
 

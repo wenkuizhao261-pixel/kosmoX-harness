@@ -670,6 +670,11 @@ export class AcpRuntime extends BaseAgentRuntime implements AgentRuntime {
     _variant?: string | null,
     _files?: PromptFile[],
   ): Promise<void> {
+    await this.promptWithStopReason(sessionId, text);
+  }
+
+  /** The peer's prompt receipt, if it actually returned one before disconnect. */
+  async promptWithStopReason(sessionId: string, text: string): Promise<string | undefined> {
     const state = await this.ensureSession(sessionId);
     state.promptRunning = true;
     state.turn += 1;
@@ -695,6 +700,7 @@ export class AcpRuntime extends BaseAgentRuntime implements AgentRuntime {
         this.emit({ type: "error", sessionId, message: `the turn stopped: ${result.stopReason}` });
       }
       this.emit({ type: "session.idle", sessionId });
+      return result?.stopReason;
     } catch (err) {
       // Already ended and reported by the peer's onClose (the agent died).
       if (!state.promptRunning) return;

@@ -11,7 +11,7 @@ const {setTimeout:delay} = require('node:timers/promises');
 const {chromium} = require(process.env.KOSMOX_PLAYWRIGHT || 'playwright-core');
 const root=path.resolve(__dirname,'../..');
 const exe=path.join(root,'target/kosmox-fusion-v1/debug/ai4s-workbench.exe');
-const python=path.join(root,'runtime/kosmox/.venv-0.1.8/Scripts/python.exe');
+const python=path.join(root,'runtime/kosmox/.venv-0.1.10/Scripts/python.exe');
 const output=path.resolve(process.argv[2]||path.join(root,'target/fusion-acceptance'));
 fs.mkdirSync(output,{recursive:true});
 const profile=fs.mkdtempSync(path.join(output,'test-profile-'));
@@ -67,7 +67,7 @@ async function main(){
     {env,cwd:profile,encoding:'utf8',windowsHide:true});
   assert.equal(research.status,0,research.stderr);
   [report.coreVersion,report.work]=JSON.parse(research.stdout);
-  assert.equal(report.coreVersion,'0.1.8');
+  assert.equal(report.coreVersion,'0.1.10');
   const name='signal.csv';
   const records=Array.from({length:1260},(_,r)=>Array.from({length:18},(_,c)=>{
     if(r<4 && c<2)return [['wavelength_nm','signal'],['580','0.49'],['585','0.88'],['590','0.58']][r][c];
@@ -173,7 +173,7 @@ async function main(){
   assert.ok(quoted.includes(name) && quoted.includes('0.88') && quoted.includes('0.58') && quoted.includes('table-range'),quoted);
   assert.equal(await text.inputValue(),'Compare this measurement with the reference.');
   report.checks.push('Collected source data on two canvas pages, preserved both snapshots, and attached them to one existing draft');
-  report.checks.push('Isolated native Windows research desktop created and entered a Work using research core 0.1.8',
+  report.checks.push('Isolated native Windows research desktop created and entered a Work using research core 0.1.10',
     'Original Board toolbar and KosmoX title and icon appeared inside the native workbench',
     'A file from the scoped project rendered as a dimensional data table',
     'Selecting 0.88 added an expandable reference to the existing Agent composer and kept its typed question');

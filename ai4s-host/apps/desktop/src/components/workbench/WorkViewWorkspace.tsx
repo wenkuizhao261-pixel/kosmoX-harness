@@ -25,6 +25,7 @@ import { WorkOperationDialog } from "./WorkOperationDialog";
 import { Dim0WorkCanvas } from "./Dim0WorkCanvas";
 import type { CanvasBlock } from "@/lib/canvasContext";
 import { isTauri } from "@/lib/tauri";
+import type { ViewedWork } from "@/lib/useWorkRoute";
 import {
   ResearchGraph,
   ResearchGraphRecord,
@@ -48,7 +49,7 @@ import {
   viewId,
   type WorkView,
 } from "./workViewState";
-import { useRuntimeStore } from "@/lib/runtime";
+import { acpAgentFor, useRuntimeStore } from "@/lib/runtime";
 import css from "./WorkViewWorkspace.module.css";
 
 interface Props {
@@ -62,6 +63,8 @@ interface Props {
   consumeRequest: () => void;
   onDiscuss?: (text: string) => void;
   onCanvasBlock?: (block: CanvasBlock) => void;
+  onRoutingScope?: (scope: ViewedWork | null) => void;
+  routingPanel?: React.ReactNode;
 }
 
 export function WorkViewWorkspace({
@@ -75,6 +78,8 @@ export function WorkViewWorkspace({
   consumeRequest,
   onDiscuss,
   onCanvasBlock,
+  onRoutingScope,
+  routingPanel,
 }: Props) {
   const { t } = useTranslation("session");
   const loc = useLocation();
@@ -86,11 +91,17 @@ export function WorkViewWorkspace({
   } | null;
   const explicitWork = project && entry?.researchProjectId === project.id ? entry.researchWorkId : undefined;
   const runtimeId = useRuntimeStore(s=>sessionId ? s.acpSessions[sessionId]?.agentId || "opencode" : "");
+  const draftRuntime = useRuntimeStore(s => draftKey ? acpAgentFor(s, draftKey) ?? "opencode" : "opencode");
   const routeScope = JSON.stringify([project?.id, runtimeId, sessionId]);
   const created = sessionId && project && draftKey ? createdResearchScope(sessionId,runtimeId,project.id) : undefined;
   const inherited = created && created.draftKey === draftKey ? created.workId : "";
   const [target,setTarget] = useState<{scope:string; work:string; options:string[]}>({scope:"",work:"",options:[]});
   const workId = sessionId ? (target.scope===routeScope ? target.work : explicitWork || inherited) : rememberedWork;
+  useLayoutEffect(() => {
+    onRoutingScope?.(visible && project && workId
+      ? { projectId: project.id, workId, folder: project.path, runtime: runtimeId || draftRuntime, nativeId: sessionId ?? null }
+      : null);
+  }, [visible, project?.id, project?.path, workId, runtimeId, draftRuntime, sessionId, onRoutingScope]);
   useLayoutEffect(()=>{
     if (!sessionId && draftKey && project && workId) {
       return registerDraftResearchScope(draftKey,project.id,workId,project.path);
@@ -359,6 +370,7 @@ export function WorkViewWorkspace({
       data-work-canvas={nativeBoard && currentView?.kind==="canvas"}
     >
       {project && workId && visible && <WorkOperationDialog key={scope} projectId={project.id} workId={workId} readOnly={readOnly} onChanged={refresh}/>}
+      {routingPanel}
       <nav className={css.breadcrumb} aria-label={t("workbench.workspace")}>
         <Link to="/" title={t("workbench.openHome")} aria-label={t("workbench.openHome")}><Home size={14}/></Link>
         {project&&<><ChevronRight size={12}/><Link to={"/projects/"+encodeURIComponent(project.id)} data-testid="work-parent-project">{project.name}</Link></>}

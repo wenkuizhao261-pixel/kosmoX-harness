@@ -7,6 +7,7 @@ param(
   [string] $CargoCache,
   [switch] $FusionPreview,
   [switch] $CanvasDesktop,
+  [switch] $RoutingPreview,
   [switch] $ReuseFrontend,
   [switch] $Offline
 )
@@ -35,6 +36,7 @@ function Copy-Binary([string]$SourceFile, [string]$DestinationFile) {
 }
 Push-Location -LiteralPath $root
 try {
+  if ($RoutingPreview) { $CanvasDesktop = $true }
   if ($CanvasDesktop -and $FusionPreview) { throw 'Choose one desktop edition.' }
   if (!$TargetDir -and $CanvasDesktop) { $TargetDir = Join-Path $root 'target/kosmox-structured-desktop' }
   if (!$TargetDir -and $FusionPreview) { $TargetDir = Join-Path $root 'target/kosmox-fusion-v1' }
@@ -76,7 +78,7 @@ try {
   & cargo.exe build @cargoFlags -p osd-cli
   if ($LASTEXITCODE) { throw 'The CLI sidecar did not build.' }
   Copy-Binary (Join-Path $target 'osd.exe') (Join-Path $binaries 'osd-x86_64-pc-windows-msvc.exe')
-  $desktopConfig = if ($CanvasDesktop) { 'tauri.canvas-desktop.windows.json' } elseif ($FusionPreview) { 'tauri.fusion-preview.windows.json' } else { 'tauri.desktop.windows.json' }
+  $desktopConfig = if ($RoutingPreview) { 'tauri.routing-preview.windows.json' } elseif ($CanvasDesktop) { 'tauri.canvas-desktop.windows.json' } elseif ($FusionPreview) { 'tauri.fusion-preview.windows.json' } else { 'tauri.desktop.windows.json' }
   $env:TAURI_CONFIG = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot $desktopConfig)
   & cargo.exe build @cargoFlags -p ai4s-workbench --features tauri/custom-protocol
   if ($LASTEXITCODE) { throw 'Tauri desktop build failed.' }
@@ -88,6 +90,6 @@ try {
     $dest = Join-Path $target $directory.Name
     if (!(Test-Path -LiteralPath $dest)) { New-Item -ItemType Junction -Path $dest -Target $directory.FullName | Out-Null }
   }
-  if (!(Test-Path -LiteralPath 'runtime/kosmox/.venv-0.1.8/.kosmox-ready')) { & (Join-Path $PSScriptRoot 'Install-Core.ps1') }
+  if (!(Test-Path -LiteralPath 'runtime/kosmox/.venv-0.1.10/.kosmox-ready')) { & (Join-Path $PSScriptRoot 'Install-Core.ps1') }
   Write-Output (Join-Path $target 'ai4s-workbench.exe')
 } finally { Pop-Location }

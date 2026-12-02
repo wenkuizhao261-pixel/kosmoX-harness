@@ -16,6 +16,7 @@ mod model_probe;
 mod preview_server;
 mod project;
 mod step_connections;
+mod routing_host;
 mod provenance;
 mod acp;
 mod agent_accounts;
@@ -133,7 +134,7 @@ fn prepare_desktop_profile() {
             if let Some(host_root) = exe.ancestors().skip(2).take(2)
                 .find(|dir| dir.file_name().is_some_and(|name| name == "target"))
                 .and_then(|dir| dir.parent()) {
-                let python = host_root.join("runtime/kosmox/.venv-0.1.4/Scripts/python.exe");
+                let python = host_root.join("runtime/kosmox/.venv-0.1.9/Scripts/python.exe");
                 if python.is_file() { env::set_var("KOSMOX_PYTHON", python); }
             }
         }
@@ -199,10 +200,12 @@ pub fn run() {
         .manage(status_bar::AwakeState::default())
         .manage(terminal::TerminalState::default())
         .manage(acp::AcpState::default())
+        .manage(routing_host::RoutingHost::default())
         .manage(agent_accounts::AccountsState::default())
         .setup(|app| {
             // Every core call needs this, so nothing else may run before it.
             app.manage(EnvState(build_env(app.handle())?));
+            app.state::<routing_host::RoutingHost>().setup(env_of(app.handle()));
             // The gateway serves the real frontend, which only a live handle can
             // resolve — hence built here rather than at `manage` time.
             app.manage(gateway::state_for(app.handle()));
@@ -272,6 +275,9 @@ pub fn run() {
             project::project_research,
             project::project_work_state,
             project::project_operation,
+            project::project_work_routing,
+            project::project_work_routing_bind,
+            project::project_work_routing_claim_message,
             project::project_accept_work_item,
             project::project_work_state_evidence,
             project::project_change_source,
@@ -419,6 +425,8 @@ pub fn run() {
             acp::acp_send,
             acp::acp_stop,
             acp::acp_running,
+            routing_host::routing_review_status,
+            routing_host::routing_review_set_enabled,
             agent_accounts::agent_accounts,
             agent_accounts::agent_account_login,
             agent_accounts::agent_account_login_input,
@@ -440,6 +448,7 @@ pub fn run() {
             // cleanup is idempotent, so running on both is safe.
             if matches!(event, tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit) {
                 browser::close_agent_browser_on_exit();
+                app.state::<routing_host::RoutingHost>().shutdown();
                 osd_core::project::owned_jobs::shutdown();
                 runtime::kill_child(env_of(app).runtime());
                 kernel::kill_kernel(&app.state::<KernelState>());

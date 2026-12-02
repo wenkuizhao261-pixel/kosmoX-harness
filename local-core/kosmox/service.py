@@ -231,6 +231,18 @@ def dispatch(project, op, args, *, actor="local-user", session_origin_ref=None,
         actor = _text(actor, "caller", 160)
         if not isinstance(op, str) or not isinstance(args, dict):
             raise ServiceError("INVALID_ARGUMENT", "An operation name and argument object are required")
+        if op.startswith("coordination."):
+            from . import continuation
+            return continuation.dispatch(Path(project), op, args, actor, session_origin_ref,
+                                         workspace_root=workspace_root, turn_ref=turn_ref)
+        if op.startswith("routing."):
+            from . import routing
+            if op in routing.OPS:
+                return routing.dispatch(Path(project), op, args, actor, session_origin_ref)
+        if op.startswith("plan."):
+            from . import plans
+            if op in plans.OPS:
+                return plans.dispatch(Path(project), op, args, actor, session_origin_ref, turn_ref=turn_ref)
         if op.startswith("operation."):
             from . import operations
             if op in operations.OPS:
@@ -250,7 +262,7 @@ def dispatch(project, op, args, *, actor="local-user", session_origin_ref=None,
                                         user_expression=user_expression)
             except research.ResearchError as exc:
                 raise ServiceError(exc.code, str(exc)) from exc
-        if op.startswith("step.") and op != "step.record":
+        if op.startswith(("step.", "assessment.")) and op != "step.record":
             from . import step_agreement
             if op in step_agreement.OPS:
                 return step_agreement.dispatch(Path(project), op, args, actor, session_origin_ref,

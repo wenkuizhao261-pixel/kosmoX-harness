@@ -48,6 +48,34 @@ use osd_core::project::spectra::{self, Error as SpectrumError, RunSelection};
 use serde_json::Value;
 
 #[tauri::command(async)]
+pub fn project_work_routing(
+    app: AppHandle,
+    project_id: String,
+    work_id: String,
+    operation: String,
+    input: Value,
+) -> Result<Value, SpectrumError> {
+    osd_core::project::routing::call(&env_of(&app), &project_id, &work_id, &operation, input)
+}
+
+#[tauri::command(async)]
+pub fn project_work_routing_bind(
+    app: AppHandle, project_id: String, work_id: String, runtime: String, native_id: String,
+    conversation_id: Option<String>, request_id: String,
+) -> Result<Value, SpectrumError> {
+    osd_core::project::routing::bind_native(
+        &env_of(&app), &project_id, &work_id, runtime, native_id, conversation_id, request_id,
+    )
+}
+
+#[tauri::command(async)]
+pub fn project_work_routing_claim_message(
+    app: AppHandle, project_id: String, work_id: String, message_id: String, request_id: String,
+) -> Result<Value, SpectrumError> {
+    osd_core::project::routing::claim_message(&env_of(&app), &project_id, &work_id, message_id, request_id)
+}
+
+#[tauri::command(async)]
 pub fn project_operation(app: AppHandle, project_id: String, work_id: String,
     request: osd_core::project::operations::OperationRequest) -> Result<Value, SpectrumError> {
     osd_core::project::operations::call(&env_of(&app), &project_id, &work_id, request, "local-user")

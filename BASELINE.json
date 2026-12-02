@@ -1,19 +1,19 @@
 {
-  "snapshot": "common",
+  "snapshot": "main",
   "date": "2026-12-02",
   "components": {
     "local-core": {
-      "source_commit": "5b89cb704759a45b3075fc618def13a16f59d6c4",
+      "source_commit": "bb578102c1b830a9ae0ea14f5a5675876c42f47d",
       "workspace_changes": 0
     },
     "ai4s-host": {
-      "source_commit": "8e9694b79ff47936d9c75918f984a6e33fd06362",
+      "source_commit": "15e011b5460e2b78bf4ea9713c8db0436a4e7ca6",
       "workspace_changes": 0
     }
   },
   "desktop_wheel": {
-    "version": "0.1.8",
-    "sha256": "8e93f550cacf50be03be332fde9a7a31e9c2d7c58db47d63cbe9d979ad693ce9"
+    "version": "0.1.10",
+    "sha256": "52727f1567068712c8d8c1b9a221cac068ad14507dac07df6dee76e41cff7c64"
   },
-  "scope": "Shared source baseline preceding the independent research-coordination and Project Glass development lines."
+  "scope": "The verified Core 0.1.10 and desktop host support parallel Harbor Tasks, versioned assessments and bounded ACP dispatch. The Project Glass frontend is preserved on the frontend/project-glass-20261202 branch."
 }

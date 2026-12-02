@@ -1,5 +1,9 @@
 # Progress
 
+2026-12-01 12:23 · A native coordinator split one hypothesis into two Harbor Tasks, dispatched both from an empty plan, and combined their versioned assessments. Restart preserved the five recorded dispatch units.
+
+2026-12-01 09:06 - OpenCode delegated a measured Goldstone check from a native desktop conversation to Codex over ACP. After restart, the original conversation retained the review and a newly bound session could recover the selected evidence and outstanding question.
+
 2026-11-29 14:30 · The configured Codex model used the desktop ACP adapter to open a research step, edit a measured value and close the step. The 0.1.3 research service retries capture once and records a missing boundary when both attempts fail. [Codex session](../outputs/codex-research-steps/acp-configured.json) · [Capture failures](../outputs/research-steps-v1/codex-capture-failures.json).
 
 2026-11-29 · Each Work can save a research step's opening and closing workspace, revise its working agreement and keep checks tied to the version used. A fresh native OpenCode session recovered the original agreement with just the Work ID. The packaged Gateway UI also recovered the early checks after 55 revisions. [Desktop acceptance](../outputs/step-agreement-v1/acceptance.json) · [Agent handoff](../outputs/research-steps-v1/native-agent.json).

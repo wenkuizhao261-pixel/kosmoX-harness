@@ -13,6 +13,7 @@ pub mod spectra;
 pub mod owned_jobs;
 pub mod research_service;
 pub mod operations;
+pub mod routing;
 pub mod steps;
 pub mod work_state;
 pub mod canvas_store;
@@ -757,6 +758,25 @@ fn research_paths(env: &Env, id: &str) -> Result<(PathBuf, PathBuf, PathBuf), St
         workspace.clone()
     };
     Ok((stub, workspace, records))
+}
+
+/// Discover Work scopes that already have product routing records.
+pub fn routing_work_scopes(env: &Env) -> Vec<serde_json::Value> {
+    let Ok(projects) = list_projects(env) else { return Vec::new(); };
+    let mut scopes = Vec::new();
+    for meta in projects {
+        let Ok((stub, workspace, records)) = research_paths(env, &meta.id) else { continue; };
+        let db = records.join(".kosmox");
+        if !db.join("conversation-routing-v1.sqlite3").is_file() { continue; }
+        let Ok(works) = std::fs::read_dir(db.join("works")) else { continue; };
+        for entry in works.flatten() {
+            let Ok(work) = entry.file_name().into_string() else { continue; };
+            if crate::kosmox_project::checked_work(&stub, &records, &meta.id, &work).is_ok() {
+                scopes.push(serde_json::json!({"records": records, "workspace": workspace, "work_id": work}));
+            }
+        }
+    }
+    scopes
 }
 
 /// Prepare registered projects when starting the sidecar, including sessions

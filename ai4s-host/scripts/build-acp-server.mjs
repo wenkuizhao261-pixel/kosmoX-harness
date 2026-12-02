@@ -52,4 +52,19 @@ await build({
   logLevel: "warning",
 });
 
+for (const entry of ["routing-review-host", "coordination-driver"]) {
+  await build({
+    entryPoints: [resolve(root, "scripts/" + entry + ".ts")],
+    outfile: resolve(outDir, entry + ".mjs"),
+    bundle: true,
+    platform: "node",
+    target: "node18",
+    format: "esm",
+    logLevel: "warning",
+  });
+}
+
+const { stageReviewBridge } = await import("./stage-routing-bridge.mjs");
+await stageReviewBridge(outDir);
+
 process.stdout.write(`acp-server bundled → ${resolve(outDir, "acp-server.mjs")}\n`);

@@ -15,7 +15,7 @@ const {nativeWindow,closeOwnedWindow}=require('./native-smoke-window.cjs');
 const {chromium} = require(process.env.KOSMOX_PLAYWRIGHT || 'playwright-core');
 const root = path.resolve(__dirname,'../..');
 const exe = process.env.KOSMOX_PROMPT_EXE || path.join(root,'target/kosmox-canvas-session-fix/debug/ai4s-workbench.exe');
-const python = path.join(root,'runtime/kosmox/.venv-0.1.8/Scripts/python.exe');
+const python = path.join(root,'runtime/kosmox/.venv-0.1.10/Scripts/python.exe');
 const output = path.resolve(process.argv[2] || path.join(root,'target/prompt-acceptance'));
 const items=process.argv.slice(3).length ? process.argv.slice(3) : ['plain','quoted'];
 fs.mkdirSync(output,{recursive:true});

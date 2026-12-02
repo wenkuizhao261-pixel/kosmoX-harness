@@ -602,6 +602,7 @@ interface RuntimeState {
     draftKey?: string,
     attachments?: string[],
     onAccepted?: (nativeId: string) => void,
+    options?: { once: true; runtime: string; folder: string },
   ) => Promise<string | null>;
   /** Take a failed message (and the error line right after it) out of thread
    *  `key`, ahead of sending it again. */
@@ -5039,7 +5040,7 @@ export const useRuntimeStore = create<RuntimeState>((set, get) => ({
   // The send lifecycle (new → input → send → response) is shared by plain
   // prompts, "!" shell commands and "/" slash commands — see performTurn.
   createDraftSession: (draftKey) => createFromDraft(set, get, draftKey, ""),
-  sendPrompt: (text, sessionId, draftKey, attachments, onAccepted) => {
+  sendPrompt: (text, sessionId, draftKey, attachments, onAccepted, options) => {
     // Capture the agent BEFORE performTurn: on a draft, currentId is still null
     // here (the session is created inside), so this reads the pane's draft slot
     // correctly. Name the mode the pill shows, in BOTH modes: OpenCode 2 keeps
@@ -5061,8 +5062,8 @@ export const useRuntimeStore = create<RuntimeState>((set, get) => ({
       text,
       // Attachment bytes are read INSIDE the send, not before performTurn: the
       // echo and the spinner must appear on click, not after a multi-MB read.
-      (sid) =>
-        withRetry(async () => {
+      (sid) => {
+        const submit = async () => {
           // The web client reads attachments from the session's own folder.
           const g = get();
           const dir = g.sessions.find((x) => x.id === sid)?.directory ?? g.workspace ?? undefined;
@@ -5075,9 +5076,23 @@ export const useRuntimeStore = create<RuntimeState>((set, get) => ({
               i18n.t("session:composer.error.imageNotSent", { names: dropped.join(", ") }),
             );
           }
-          await (await requireRuntime(get, sid)).sendPrompt(sid, text, agent, model, variant, parts);
+          if (options?.once) {
+            const state = get();
+            const owner = state.acpSessions[sid];
+            const folder = owner?.directory ?? state.sessions.find(s => s.id === sid)?.directory;
+            if ((owner?.agentId ?? "opencode") !== options.runtime || !folder || !samePath(folder, options.folder))
+              throw new Error("The native recipient is unavailable in this project.");
+            const exact = owner ? await startAcpRuntime(owner.agentId, folder)
+              : samePath(folder, state.workspace) ? client : streamClients.get(folder);
+            if (!exact) throw new Error("Open the receiving conversation to reconnect its native runtime.");
+            await exact.sendPrompt(sid, text, agent, model, variant, parts);
+          } else {
+            await (await requireRuntime(get, sid)).sendPrompt(sid, text, agent, model, variant, parts);
+          }
           if (onAccepted) queueMicrotask(() => onAccepted(sid));
-        }),
+        };
+        return options?.once ? submit() : withRetry(submit);
+      },
       // An ACP turn is a SYNC turn: `session/prompt` is one JSON-RPC request that
       // answers when the turn is over, where OpenCode's prompt answers as
       // soon as it is accepted. Without this the running lock would be taken
@@ -5087,7 +5102,7 @@ export const useRuntimeStore = create<RuntimeState>((set, get) => ({
       false,
       sessionId,
       draftKey,
-      { attachments },
+      options?.once ? undefined : { attachments },
     );
   },
 

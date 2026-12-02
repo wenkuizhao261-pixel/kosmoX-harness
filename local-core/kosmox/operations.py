@@ -7,7 +7,7 @@ import numpy as np
 from . import core, floquet, research, service, step_agreement, work_state, workpoint
 
 
-OPS = {"operation.catalog", "operation.adopt", "operation.invoke", "operation.get"}
+OPS = {"operation.catalog", "operation.adopt", "operation.invoke", "operation.get", "operation.run_execution", "operation.assess_execution", "operation.recover_execution"}
 KEY = "operation.directionality.release"
 CHECKER = "directionality-output/1"
 INVOKE = {"work_id", "operation_id", "contract_version", "release_id", "artifact_id", "revision",
@@ -147,12 +147,15 @@ def _reply(folder, work, run, repair=False):
 
 def dispatch(folder, op, args, actor, origin=None, turn_ref=None, loaded_skill_sha256=None):
     folder = Path(folder)
+    from . import goldstone, solver_run
+    if op in ("operation.run_execution","operation.assess_execution","operation.recover_execution"):
+        return solver_run.operation(folder,op,args,actor)
     db, project, work = _scope(folder,args)
     if op == "operation.catalog":
         work_state._keys(args, {"work_id"})
         state = work_state.dispatch(folder,"work.state",args)
         decision = _active(state)
-        return {"operations":[_release()],"adopted_release_id":decision["text"] if decision else None,
+        return {"operations":[_release(), *goldstone.catalog()],"adopted_release_id":decision["text"] if decision else None,
                 "work_revision":state["revision"],"work_id":work.name}
     if op == "operation.adopt":
         work_state._keys(args, {"work_id", "release_id", "expected_revision", "request_id"})

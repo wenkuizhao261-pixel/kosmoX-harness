@@ -142,6 +142,7 @@ const APPROVAL_OPTIONS: { mode: ApprovalMode; icon: typeof Hand }[] = [
  */
 export function Composer({
   onSend,
+  onCommit,
   onQueue,
   onSteerQueued,
   onRunShell,
@@ -172,6 +173,8 @@ export function Composer({
   /** `attachments` are the chip file names, omitted when there are none. The
    *  text already names them; the list lets the send attach the images too. */
   onSend?: (text: string, attachments?: string[]) => void;
+  /** A routed draft is cleared only after the frozen recipient accepts it. */
+  onCommit?: (text: string, attachments?: string[]) => Promise<void>;
   /** Queue a message for after the running turn (Enter while `working`). */
   onQueue?: (text: string, attachments?: string[]) => void;
   /** Send every queued message now (Cmd/Ctrl+Enter on an empty input). */
@@ -496,6 +499,7 @@ export function Composer({
 
   /** Send the typed message with its chips. While a turn runs it is queued
    *  for after the turn, unless `now` (Cmd/Ctrl+Enter) steers it in. */
+  const commitPending = useRef(false);
   const sendMessage = (text: string, now: boolean) => {
     if (!text && files.length === 0 && refSessions.length === 0 && !canvasBlocks.length) return;
     const fileNote =
@@ -505,6 +509,24 @@ export function Composer({
     // names let the send turn images into real multimodal parts (#88). Passed
     // only when there are chips, so a plain send keeps its one-argument shape.
     const attachments = files.length > 0 ? [...files] : null;
+    if (onCommit) {
+      if (commitPending.current) return;
+      commitPending.current = true;
+      const before = value;
+      const attached = [...refSessions];
+      void (async () => {
+        const blocks = attached.length ? await buildReferences(attached) : "";
+        await onCommit(blocks ? blocks + "\n\n" + base : base, attachments ?? undefined);
+        setValue(current => current === before ? "" : current);
+        setFiles(current => current.filter(file => !attachments?.includes(file)));
+        setRefSessions(current => current.filter(ref => !attached.includes(ref)));
+        if (canvasSlot) removeCanvasBlocks(canvasSlot, new Set(canvasBlocks.map(b => b.blockId)));
+        for (const file of attachments ?? []) owned.current.delete(file);
+        if (text) recordHistory(text);
+      })().catch(error => toast.error(error instanceof Error ? error.message : String(error)))
+        .finally(() => { commitPending.current = false; });
+      return;
+    }
     const deliver = working && onQueue && !now ? onQueue : onSend;
     const send = (t: string) => (attachments ? deliver?.(t, attachments) : deliver?.(t));
     if (refSessions.length > 0) {
@@ -539,7 +561,7 @@ export function Composer({
       // Set before sending: the send reads the mode from the store.
       onAgentModeChange("plan");
       if (args) sendMessage(args, now);
-      return true;
+      return !(args && onCommit);
     }
     if (name === "compact" && onCompactContext) {
       // Mid-turn the runtime refuses and says why; nothing to confirm then.
@@ -604,6 +626,7 @@ export function Composer({
       return;
     }
     sendMessage(text, now);
+    if (onCommit) return;
     if (text) recordHistory(text);
     setValue("");
   };

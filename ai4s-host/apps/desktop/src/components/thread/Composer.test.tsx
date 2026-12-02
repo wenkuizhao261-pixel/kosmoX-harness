@@ -42,6 +42,21 @@ describe("Composer", () => {
     expect(onSend).toHaveBeenCalledWith("ni hao");
   });
 
+  it("preserves a draft when its Work recipient changes, including edits made while acquiring send rights", async () => {
+    let reject!: (error: Error) => void;
+    const onCommit = vi.fn(() => new Promise<void>((_resolve, fail) => { reject = fail; }));
+    render(<Composer onSend={vi.fn()} onCommit={onCommit} />);
+    const input = screen.getByLabelText("Ask anything");
+    fireEvent.change(input, {target:{value:"Review the fixed Task"}});
+    fireEvent.keyDown(input, {key:"Enter"});
+    fireEvent.keyDown(input, {key:"Enter"});
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    fireEvent.change(input, {target:{value:"Review the fixed Task and its control"}});
+    reject(new Error("Routing revision changed"));
+    await Promise.resolve();
+    expect(input).toHaveValue("Review the fixed Task and its control");
+  });
+
   it("does not send when empty or disabled", () => {
     const onSend = vi.fn();
     const { rerender } = render(<Composer onSend={onSend} />);

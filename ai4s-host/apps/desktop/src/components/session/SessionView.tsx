@@ -37,6 +37,9 @@ import { ScientificWorkbench, type WorkbenchSurface } from "@/components/workben
 import { WorkViewWorkspace } from "@/components/workbench/WorkViewWorkspace";
 import type { WorkView } from "@/components/workbench/workViewState";
 import { samePath } from "@/lib/workspacePath";
+import { bindPane, submitRoutedMessage, type RouteAddress } from "@/lib/workRouting";
+import { useWorkRoute, type ViewedWork } from "@/lib/useWorkRoute";
+import { WorkRoutingPanel } from "@/components/workbench/WorkRoutingPanel";
 import { accountHome, accountKindOf, splitAgentId } from "@/lib/agentAccounts";
 import { startPaneDrag } from "@/lib/dragPane";
 import { allowsNativeMenu } from "@/lib/nativeMenu";
@@ -570,6 +573,61 @@ export function SessionView({
   const project = linkedProject ?? projects.find((p) => p.id === (boundDir ? projectIdForPath(boundDir, projects) : paneProject));
   const sessionDir = boundDir ?? project?.path ?? workspace;
   const scientificLayout = solo && (!!eid || !!project);
+  const [viewedWork, setViewedWork] = useState<ViewedWork | null>(null);
+  const nativeRuntime = acpAgentId ?? "opencode";
+  const route = useWorkRoute(project, sid, nativeRuntime, isTauri && !isGatewayWeb && !webReadOnly, viewedWork, visible, running || sending);
+  const commitToRoute = async (address: RouteAddress, text: string, files?: string[], assignmentId?: string) => {
+    if (!route.scope || !project) throw new Error("The selected Work is unavailable.");
+    const { binding } = address;
+    const store = useRuntimeStore.getState();
+    const owner = store.acpSessions[binding.native_id];
+    const folder = owner?.directory ?? store.sessions.find(s => s.id === binding.native_id)?.directory;
+    if (!folder || !samePath(folder, project.path) || (owner?.agentId ?? "opencode") !== binding.runtime)
+      throw new Error("Open the receiving native conversation in this project before sending.");
+    if (store.sendingSessions[binding.native_id]) throw new Error("Wait for the current message to finish sending.");
+    let accept: (() => Promise<unknown>) | undefined;
+    if (binding.native_id === sid && !files?.length && adoptionStatement(text))
+      accept = await prepareComposerAdoption(project.id, binding.runtime, binding.native_id, text).catch(() => undefined);
+    await submitRoutedMessage(route.scope, address, text, files, async (recipient, message) => {
+      let accepted = false;
+      await sendPrompt(message.text, recipient.native_id, undefined, files, () => { accepted = true; },
+        {once: true, runtime: recipient.runtime, folder});
+      if (accepted && accept) void accept().then(() => toast.success(t("session:evolution.savedAdoption")))
+        .catch(() => toast.error(t("session:evolution.retryAdoption")));
+      return accepted;
+    }, assignmentId);
+  };
+  const commitPrimary = async (text: string, files?: string[]) => {
+    pinEphemeral();
+    if (!route.scope || !route.projection) throw new Error("Read the selected Work before sending.");
+    try {
+      let address: RouteAddress;
+      if (route.choice && route.recipient) {
+        address = {binding: route.recipient, conversation: route.choice.conversation};
+      } else {
+        if (route.choices.length) throw new Error("Choose the conversation that should receive this message.");
+        const nativeId = sid || await createDraftSession(draftKey);
+        if (!nativeId) throw new Error("The native conversation could not be created.");
+        if (!sid) {
+          bindIfCreated(nativeId);
+          await useRuntimeStore.getState().refreshSessions();
+        }
+        const bound = await bindPane(route.scope, {runtime: nativeRuntime, nativeId});
+        if (bound.binding_id !== bound.active_recipient_binding_id)
+          throw new Error("The primary recipient changed. Review the current address before sending.");
+        address = {binding: bound, conversation: bound};
+      }
+      await commitToRoute(address, text, files);
+    } finally { await route.refresh(); }
+  };
+  const routingPanel = route.scope && route.projection && project ? <WorkRoutingPanel
+    key={JSON.stringify([project.id, route.scope.workId])}
+    scope={route.scope} projection={route.projection} refresh={route.refresh}
+    pane={sid ? {runtime:nativeRuntime, nativeId:sid} : undefined}
+    onHandoff={id => route.choose(id)}
+    onDetailSend={(assignment,binding,conversation,text) =>
+      commitToRoute({binding,conversation}, text, undefined, assignment.assignment_id)}
+  /> : undefined;
 
   // Offer the subagent panel only once this conversation has actually spawned
   // one — a plain chat should not carry a control for something it never does.
@@ -1248,17 +1306,34 @@ export function SessionView({
             <div>
               {eid && <TodoDock sessionId={eid} />}
               {eid && <QueueDock sessionId={eid} />}
+              {route.pending && route.options && route.options.length > 1 && <select aria-label="Choose Work for this message"
+                value={route.work} onChange={e => route.selectWork(e.target.value)}>
+                <option value="">Choose Work</option>{route.options.map(w => <option key={w}>{w}</option>)}
+              </select>}
+              {route.scope && <div data-testid="routing-recipient" className="flex flex-wrap items-center gap-2 px-2 py-1 text-xs text-muted">
+                {route.choices.length > 1 && <select aria-label="Conversation" value={route.choice?.conversation.conversation_id ?? ""}
+                  onChange={e => route.choose(e.target.value)}><option value="">Choose conversation</option>
+                  {route.choices.map(c => <option key={c.conversation.conversation_id}>{c.conversation.conversation_id}</option>)}</select>}
+                <span>{t("routing.draftIn")} {sid || t("routing.new")} · {t("routing.to")} {route.recipient ?
+                  [route.recipient.runtime, route.recipient.account_id, route.recipient.native_id].join(" / ") :
+                  route.projection && !route.choices.length ? nativeRuntime + " / " + (sid || t("routing.new")) : t("routing.unavailable")}</span>
+                {route.choice && <span>r{route.choice.conversation.routing_revision}</span>}
+                <button type="button" onClick={() => void route.refresh()}>Refresh</button>
+                {route.error && <span role="alert">{route.error}</span>}
+              </div>}
+              {route.lookupFailed && <span role="alert">Could not verify this conversation’s Work.</span>}
               <Composer
                 onSend={onSend}
+                onCommit={route.scope || route.pending ? commitPrimary : undefined}
                 // Typing on while the agent works: Enter queues for after the
                 // turn, Cmd/Ctrl+Enter steers in now (the plain send above).
-                onQueue={eid ? (text, files) => enqueuePrompt(eid, text, files) : undefined}
+                onQueue={eid && !route.scope && !route.pending ? (text, files) => enqueuePrompt(eid, text, files) : undefined}
                 onSteerQueued={eid ? () => sendQueuedPrompt(eid) : undefined}
                 onRunShell={(c) => void onRunShell(c)}
                 onRunCommand={(n, a) => void onRunCommand(n, a)}
                 onInteract={pinEphemeral}
                 commands={composerCommands}
-                disabled={!connected || sending || compacting || webReadOnly}
+                disabled={!connected || sending || compacting || webReadOnly || route.pending || (!!route.scope && (!route.projection || (route.choices.length > 1 && !route.choice)))}
                 working={running}
                 onStop={() => void interrupt(sid ?? undefined)}
                 placeholder={
@@ -1354,6 +1429,7 @@ export function SessionView({
         laidOut={laidOut}
         content={<WorkViewWorkspace
           project={project} sessionId={eid ?? undefined} sessionDir={sessionDir ?? undefined} paneKey={key} draftKey={draftKey}
+          onRoutingScope={setViewedWork} routingPanel={routingPanel}
           visible={visible} requested={requested} consumeRequest={closeInspector}
           onDiscuss={webReadOnly ? undefined : (message) => { setSurface("agent"); setComposerDraft(message); }}
           onCanvasBlock={webReadOnly ? undefined : (block) => { addCanvasBlock(key,block); setSurface("agent"); }}

@@ -111,6 +111,74 @@ TOOLS = {
 }
 
 
+# Agent roles may propose and inspect their own work. Host receipts, sending and adoption stay local.
+PLAN_CMDS = {f"kosmox_plan_{action}":f"plan.{action}" for action in ("get","list","revise")}
+ROUTE_CMDS = {f"kosmox_route_{action}":f"routing.{action}" for action in ("source","assign","attempt","query","cancel","recall")}
+PLAN_MEMBER = {"type":"object","required":["step_id","agreement_revision"],"additionalProperties":False,
+               "properties":{"step_id":STR,"agreement_revision":REVISION,"depends_on":{"type":"array","items":{
+                   "type":"object","required":["step_id","agreement_revision"],"additionalProperties":False,
+                   "properties":{"step_id":STR,"agreement_revision":REVISION,"check_id":STR,
+                        "require_check":{"type":"boolean"},"require_deliverable":{"type":"boolean"},
+                        "deliverable":{"type":"object","properties":{"kind":{"const":"material"},"material_id":STR,"revision":STR,"locator":STR},
+                                       "required":["kind","material_id","revision"],"additionalProperties":False}}}}}}
+PINNED_REFS = TOOLS["kosmox_work_commit"]["inputSchema"]["properties"]["changes"]["items"]["properties"]["evidence"]
+NONNEG = {"type":"integer","minimum":0}
+PLAN_SOURCE = {"type":"object","properties":{"text":STR,"session_id":STR,"message_id":STR},
+               "required":["text"],"additionalProperties":False}
+TOOLS.update({
+ "kosmox_plan_list":tool("List coordination plans in this Work.",{}),
+ "kosmox_plan_get":tool("Read a plan revision, its exact agreements and currently observed dependencies.",
+                        {"plan_id":STR,"revision":REVISION},("plan_id",)),
+ "kosmox_plan_revise":tool("Organize independent Harbor Tasks under a versioned plan. Preserve the original source, cite evidence for synthesis, and retain conflicting results. Starting a plan uses expected_revision 0.",
+     {"plan_id":STR,"expected_revision":NONNEG,"request_id":STR,"source":PLAN_SOURCE,"objective":STR,"completion_standard":STR,"reason":STR,
+      "members":{"type":"array","minItems":1,"maxItems":100,"items":PLAN_MEMBER},"status":{"enum":["active","paused","concluded","cancelled"]},
+      "conclusion":STR,"synthesis":PINNED_REFS,"native_refs":{"type":"array","items":{
+       "type":"object","required":["kind","session_id","text"],"additionalProperties":False,
+       "properties":{"kind":{"enum":["goal","plan"]},"session_id":STR,"message_id":STR,"text":STR}}}},
+     ("plan_id","expected_revision","request_id","source","objective","completion_standard","reason","members")),
+ "kosmox_route_recall":tool("On resuming a Work, read only the fixed context explicitly handed to this receiving session.",{"conversation_id":STR}),
+ "kosmox_route_source":tool("Find claimed messages addressed to this exact native session before delegating.",
+                            {"conversation_id":STR,"limit":{"type":"integer","minimum":1,"maximum":20}}),
+ "kosmox_route_assign":tool("Assign a specific Harbor agreement from its originating user message to an enabled agent.",
+     {"request_id":STR,"conversation_id":STR,"message_id":STR,"step_id":STR,"agreement_revision":REVISION,
+      "target_binding_id":STR,"target_runtime":STR,"target_adapter_id":STR,"target_account_id":STR,
+      "plan_id":STR,"plan_revision":REVISION},("request_id","conversation_id","message_id","step_id","agreement_revision")),
+ "kosmox_route_attempt":tool("Submit a bound assignment with explicit pinned evidence for the desktop host. Only request a new retry under explicit user intent.",
+     {"request_id":STR,"assignment_id":STR,"work_revision":NONNEG,"evidence":PINNED_REFS,
+      "retry_of_attempt_id":STR,"acknowledge_unknown":{"type":"boolean"}},("request_id","assignment_id","work_revision","evidence")),
+ "kosmox_route_query":tool("Read the original attempt and any returned result.",{"attempt_id":STR},("attempt_id",)),
+ "kosmox_route_cancel":tool("Request cancellation of a delegated attempt.",{"attempt_id":STR,"request_id":STR},("attempt_id","request_id")),
+})
+
+COORD_CMDS = {"kosmox_coordination_" + a: "coordination." + a for a in ("get", "claim", "decide")}
+COORD_CMDS.update({"kosmox_assessment": "assessment.get", "kosmox_assess": "step.assess"})
+ASSESSMENT_REF = {"type":"object", "additionalProperties":False,
+                  "properties":{"kind":{"const":"assessment"},"step_id":STR,
+                                "agreement_revision":REVISION,"assessment_revision":REVISION},
+                  "required":["kind","step_id","agreement_revision","assessment_revision"]}
+SYNTHESIS_REFS = {"type":"array","maxItems":16,"items":{"oneOf":[
+    *PINNED_REFS["items"]["oneOf"], ASSESSMENT_REF]}}
+PLAN_EDGE = PLAN_MEMBER["properties"]["depends_on"]["items"]
+PLAN_EDGE["properties"].update(require_assessment={"type":"boolean"}, assessment_revision=REVISION)
+TOOLS["kosmox_plan_revise"]["inputSchema"]["properties"]["synthesis"] = SYNTHESIS_REFS
+TOOLS["kosmox_route_assign"]["inputSchema"]["properties"].update(
+    responsibility={"enum":["executor","reviewer"]}, capability=STR, continuation_token=STR)
+TOOLS.update({
+    "kosmox_coordination_get":tool("Read pending decisions, budget and completed changes for your plan.", {"plan_id":STR}, ("plan_id",)),
+    "kosmox_coordination_claim":tool("Claim one pending plan decision with a stable request key.", {"plan_id":STR,"request_id":STR}, ("plan_id","request_id")),
+    "kosmox_coordination_decide":tool("Decide how to continue the original question. Append bounded Task agreements, wait for evidence, send scope changes for discussion, or conclude with fixed branch assessments.",
+        {"plan_id":STR,"request_id":STR,"token":STR,"expected_revision":REVISION,"reason":STR,
+         "action":{"enum":["append","wait","discuss","conclude"]},"conclusion":STR,"synthesis":SYNTHESIS_REFS,
+         "tasks":{"type":"array","maxItems":12,"items":{"type":"object","required":["title","agreement"],"additionalProperties":False,
+             "properties":{"title":STR,"agreement":AGREEMENT,"depends_on":PLAN_MEMBER["properties"]["depends_on"]}}}},
+        ("plan_id","request_id","token","expected_revision","action","reason")),
+    "kosmox_assessment":tool("Read a fixed Task assessment and its evidence.",{"step_id":STR,"assessment_revision":REVISION},("step_id",)),
+    "kosmox_assess":tool("Submit a versioned assessment for your executing assignment, including contrary evidence and limits.",
+        {"step_id":STR,"agreement_revision":REVISION,"expected_assessment_revision":NONNEG,"body":STR,"scope":STR,
+         "limitations":STR,"evidence":PINNED_REFS,"request_id":STR,"status":{"enum":["completed","failed","interrupted"]},"attempt_id":STR},
+        ("step_id","agreement_revision","expected_assessment_revision","body","scope","limitations","evidence","request_id","attempt_id")),
+})
+
 def error_details(exc):
     data = {"code": getattr(exc, "code", "INVALID_REQUEST"), "message": str(exc)}
     if getattr(exc, "run_id", None):
@@ -133,6 +201,11 @@ def call_tool(folder, work_id, name, args, connection=None, runtime="opencode", 
         origin = service.session_origin(folder, work_id, connection, runtime) if connection else None
         return service.dispatch(folder, op, params, actor="harness:" + runtime, session_origin_ref=origin,
                                 workspace_root=workspace, turn_ref=turn_ref, loaded_skill_sha256=loaded_skill_sha256)
+    if name in PLAN_CMDS or name in ROUTE_CMDS or name in COORD_CMDS:
+        if not connection:
+            raise service.ServiceError("FORBIDDEN", "This tool needs a Work-bound session connection")
+        return call((PLAN_CMDS | ROUTE_CMDS | COORD_CMDS)[name], {**args, "work_id": work_id})
+
     work_commands = {"kosmox_work_state": "work.state", "kosmox_work_history": "work.history",
                      "kosmox_work_commit": "work.commit"}
     if name in work_commands:
@@ -159,7 +232,7 @@ def call_tool(folder, work_id, name, args, connection=None, runtime="opencode", 
     return call(op, {**args, "work_id": work_id})
 
 
-def mcp_reply(folder, work_id, req, connection=None, runtime="opencode", workspace=None, turn_ref=None, loaded_skill_sha256=None):
+def mcp_reply(folder, work_id, req, connection=None, runtime="opencode", workspace=None, turn_ref=None, loaded_skill_sha256=None, only_tool=None):
     ident = req.get("id")
     if "id" not in req:
         return None
@@ -172,9 +245,11 @@ def mcp_reply(folder, work_id, req, connection=None, runtime="opencode", workspa
     elif method == "ping":
         result = {}
     elif method == "tools/list":
-        result = {"tools": [{"name": name, **spec} for name, spec in TOOLS.items()]}
+        result = {"tools": [{"name": name, **spec} for name, spec in TOOLS.items() if not only_tool or name == only_tool]}
     elif method == "tools/call":
         try:
+            if only_tool and params.get("name") != only_tool:
+                raise service.ServiceError("FORBIDDEN", "Tool is outside the receiving session scope")
             payload = call_tool(folder, work_id, params.get("name"), params.get("arguments", {}), connection, runtime,
                                 workspace=workspace, turn_ref=turn_ref, loaded_skill_sha256=loaded_skill_sha256)
             result = {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]}
@@ -191,6 +266,7 @@ def serve(argv):
     parser.add_argument("--workspace", help="Research workspace bound by the launching host")
     if argv[0] == "mcp":
         parser.add_argument("work_id")
+        parser.add_argument("--only-tool", choices=sorted(TOOLS), help="Limit both tool discovery and invocation")
         parser.add_argument("--connection", help="Host-issued session binding")
         parser.add_argument("--runtime", default="opencode", help="Runtime identifier supplied by the host")
         parser.add_argument("--turn-ref", help="Native message location supplied by a per-call host")
@@ -231,7 +307,7 @@ def _serve_connection(config, is_mcp, jobs):
             ident = req.get("id")
             if is_mcp:
                 response = mcp_reply(config.project, config.work_id, req, config.connection, config.runtime,
-                                     workspace=config.workspace, turn_ref=config.turn_ref, loaded_skill_sha256=config.loaded_skill_sha256)
+                                     workspace=config.workspace, turn_ref=config.turn_ref, loaded_skill_sha256=config.loaded_skill_sha256, only_tool=config.only_tool)
             else:
                 if req.get("api") != 1:
                     raise ValueError("Expected api version 1")

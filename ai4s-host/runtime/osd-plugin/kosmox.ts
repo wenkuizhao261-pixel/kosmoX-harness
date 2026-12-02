@@ -346,6 +346,14 @@ export const readEvolutionTool = {
 } as const;
 
 const wholeRevision = {type: "integer", minimum: 0} as const;
+const pinnedEvidence = {type:"array", maxItems:16, items:{oneOf:[
+  evidenceSchema("material",{material_id:idField,revision:{type:"string",pattern:"^[a-f0-9]{64}$"}}),
+  evidenceSchema("step",{step_id:idField,revision:{type:"integer",minimum:1}}),
+  evidenceSchema("run",{run_id:idField}),
+  evidenceSchema("change",{change_id:idField}),
+].map(schema=>({...schema, properties:{...schema.properties,
+  role:{enum:["input","reference","deliverable","support","limit","challenge","check"]}}}))}} as const;
+
 export const workStateTools = [
   {name:"kosmox_work_state", description:"Read the committed Work State before continuing work.",
     input:{type:"object", additionalProperties:false, required:["work_id"], properties:{work_id:idField, revision:wholeRevision}}},
@@ -358,13 +366,7 @@ export const workStateTools = [
         changes:{type:"array", minItems:1, items:{type:"object", additionalProperties:false, required:["kind","id","text","status"],
           properties:{kind:{enum:["decision","question","action","result","focus"]}, id:valueField, text:valueField,
             status:valueField, reason:valueField, scope:valueField, blocked_by:valueField, priority:wholeRevision,
-            evidence:{type:"array", maxItems:16, items:{oneOf:[
-              evidenceSchema("material",{material_id:idField,revision:{type:"string",pattern:"^[a-f0-9]{64}$"}}),
-              evidenceSchema("step",{step_id:idField,revision:{type:"integer",minimum:1}}),
-              evidenceSchema("run",{run_id:idField}),
-              evidenceSchema("change",{change_id:idField}),
-            ].map(schema=>({...schema, properties:{...schema.properties,
-              role:{enum:["input","reference","deliverable","support","limit","challenge","check"]}}}))}},
+            evidence:pinnedEvidence,
             links:{type:"array",items:{type:"object",additionalProperties:false,required:["kind","id"],properties:{kind:valueField,id:valueField}}}}}}}}}
 ] as const;
 
@@ -407,6 +409,100 @@ async function callWorkTool(directory: string, work_id: string, tool: string, ar
   if (reply.error || reply.result?.isError || typeof reply.result?.content?.[0]?.text !== "string")
     throw new Error(reply.result?.content?.[0]?.text || "The research step could not be saved. Check its status before retrying.");
   return reply.result.content[0].text as string;
+}
+
+const ROUTING_ID = {type: "string", pattern: "^[a-f0-9]{32}$"} as const;
+const ROUTING_REQUEST = {type: "string", minLength: 1, maxLength: 128} as const;
+
+function routeTool(name: string, description: string, fields: object, required: string[]) {
+  return {name, description, input: {
+    type: "object", additionalProperties: false,
+    properties: {work_id: ROUTING_ID, ...fields}, required: ["work_id", ...required],
+  }};
+}
+
+const agreementRevision = {type: "integer", minimum: 1};
+const memberFields = {step_id: ROUTING_ID, agreement_revision: agreementRevision};
+const memberKeys = Object.keys(memberFields);
+const planSourceFields = {text: valueField, session_id: ROUTING_ID, message_id: valueField};
+const planMember = {
+  type: "object", additionalProperties: false, required: memberKeys,
+  properties: {...memberFields, depends_on: {type: "array", maxItems: 100, items: {
+    type: "object", additionalProperties: false, required: memberKeys,
+    properties: {...memberFields, require_assessment: {type:"boolean"}, assessment_revision:agreementRevision, require_check: {type: "boolean"}, check_id: ROUTING_ID,
+      require_deliverable: {type: "boolean"}, deliverable: evidenceSchema("material", {material_id: ROUTING_ID, revision: digestField})},
+  }}},
+};
+
+const fixedAssessment = {type:"object", additionalProperties:false, required:["kind","step_id","agreement_revision","assessment_revision"],
+  properties:{kind:{const:"assessment"}, ...memberFields, assessment_revision:agreementRevision}};
+const synthesisRefs = {type:"array", maxItems:16, items:{oneOf:[...pinnedEvidence.items.oneOf, fixedAssessment]}};
+
+export const reviewRoutingTools = [
+  routeTool("kosmox_coordination_get", "Read the pending decisions and budget of the plan you coordinate.", {plan_id:valueField}, ["plan_id"]),
+  routeTool("kosmox_coordination_claim", "Claim the next decision for your authorized plan.", {plan_id:valueField,request_id:ROUTING_REQUEST}, ["plan_id","request_id"]),
+  routeTool("kosmox_coordination_decide", "Append related Task agreements, wait for a result, pause to discuss a scope change, or conclude using the fixed assessments.",
+    {plan_id:valueField,token:ROUTING_ID,request_id:ROUTING_REQUEST,expected_revision:agreementRevision,reason:valueField,
+     action:{enum:["append","wait","discuss","conclude"]},conclusion:valueField,synthesis:synthesisRefs,
+     tasks:{type:"array",maxItems:12,items:{type:"object",required:["title","agreement"],additionalProperties:false,properties:{
+       title:valueField,agreement:{type:"object",properties:agreementFields,required:["objective"],additionalProperties:false},
+       depends_on:planMember.properties.depends_on}}}},
+    ["plan_id","token","request_id","expected_revision","reason","action"]),
+  routeTool("kosmox_assessment", "Read a specific task assessment with its evidence.", {step_id:ROUTING_ID,assessment_revision:agreementRevision}, ["step_id"]),
+  routeTool("kosmox_assess", "Record the evidence and limitations for your executing assignment.",
+    {...memberFields,attempt_id:ROUTING_ID,expected_assessment_revision:wholeRevision,body:valueField,scope:valueField,
+     limitations:{type:"string"},evidence:pinnedEvidence,request_id:ROUTING_REQUEST,status:{enum:["completed","interrupted","failed"]}},
+    ["step_id","agreement_revision","attempt_id","expected_assessment_revision","body","scope","limitations","evidence","request_id"]),
+  routeTool("kosmox_plan_list", "Find the coordination plans for this Work.", {}, []),
+  routeTool("kosmox_plan_get", "Read the specified plan, fixed Task agreements and unresolved dependencies.",
+    {plan_id: valueField, revision: agreementRevision}, ["plan_id"]),
+  routeTool("kosmox_plan_revise", "Create or revise a plan for independently verifiable Tasks. Use expected_revision 0 for a new plan. Keep the original question on revision. Cite fixed evidence for a bounded conclusion.",
+    {plan_id: valueField, expected_revision: wholeRevision, request_id: ROUTING_REQUEST,
+     source: {type: "object", additionalProperties: false, required: ["text"], properties: planSourceFields},
+     objective: valueField, completion_standard: valueField, reason: valueField,
+     members: {type: "array", minItems: 1, maxItems: 100, items: planMember},
+     status: {type: "string", enum: ["active", "paused", "concluded", "cancelled"]},
+     conclusion: valueField, synthesis: synthesisRefs,
+     native_refs: {type: "array", maxItems: 32, items: {type: "object", additionalProperties: false,
+       required: ["kind", "session_id", "text"], properties: {...planSourceFields, kind: {enum: ["goal", "plan"]}}}}},
+    ["plan_id", "expected_revision", "request_id", "source", "objective", "completion_standard", "reason", "members"]),
+  routeTool("kosmox_route_recall", "Read the bounded handoff sent to this native session, when one exists.",
+    {conversation_id: ROUTING_ID}, []),
+  routeTool("kosmox_route_source", "Find user messages addressed to the current product conversation and native session.",
+    {conversation_id: ROUTING_ID, limit: {type: "integer", minimum: 1, maximum: 20}}, []),
+  routeTool("kosmox_route_assign", "Assign a tracked agreement to an authorized executor or independent reviewer.",
+    {request_id: ROUTING_REQUEST, conversation_id: ROUTING_ID, message_id: ROUTING_ID,
+     step_id: ROUTING_ID, agreement_revision: {type: "integer", minimum: 1},
+     plan_id: {type:"string"}, plan_revision: {type:"integer",minimum:1},
+     responsibility:{enum:["executor","reviewer"]},capability:valueField,continuation_token:ROUTING_ID,
+     target_runtime:valueField,target_adapter_id:valueField,target_account_id:valueField},
+    ["request_id", "conversation_id", "message_id", "step_id", "agreement_revision",
+     "target_runtime", "target_adapter_id", "target_account_id"]),
+  routeTool("kosmox_route_attempt", "Submit a delegated Task with explicitly selected fixed evidence. Query the same attempt if interrupted.",
+    {request_id: ROUTING_REQUEST, assignment_id: ROUTING_ID, work_revision: {type: "integer", minimum: 0},
+     evidence: {type: "array", maxItems: 16, items: {type: "object"}},
+     retry_of_attempt_id: ROUTING_ID, acknowledge_unknown: {type: "boolean"}},
+    ["request_id", "assignment_id", "work_revision", "evidence"]),
+  routeTool("kosmox_route_query", "Read the original delegated attempt and any returned review.",
+    {attempt_id: ROUTING_ID}, ["attempt_id"]),
+  routeTool("kosmox_route_cancel", "Request cancellation of this delegated attempt.",
+    {attempt_id: ROUTING_ID, request_id: ROUTING_REQUEST}, ["attempt_id", "request_id"]),
+];
+
+export async function reviewRoutingAction(directory: string, tool: string,
+    input: {work_id: string} & Record<string, unknown>,
+    session: string, message: string, signal?: AbortSignal) {
+  const {work_id, ...args} = input;
+  if (tool === "kosmox_route_assign" || tool === "kosmox_route_attempt") {
+    const state = process.env.KOSMOX_HOST_STATE;
+    const enabled = state && isAbsolute(state)
+      ? await lstat(join(state, "routing-review", "enabled")).catch(() => null)
+      : null;
+    if (!enabled?.isFile() || enabled.isSymbolicLink()) {
+      throw new Error("Enable the Codex reviewer in desktop Settings before delegating.");
+    }
+  }
+  return callWorkTool(directory, work_id, tool, args, session, message, signal);
 }
 
 export async function projectAction(directory: string, input: ProjectAction, signal?: AbortSignal): Promise<string> {
