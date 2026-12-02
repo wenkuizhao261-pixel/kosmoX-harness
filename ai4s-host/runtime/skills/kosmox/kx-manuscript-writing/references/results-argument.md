@@ -1,0 +1,15 @@
+# Write the conclusion the evidence supports
+
+Start with one judgment the paragraph enables. Locate its evidence and select the reasoning appropriate to the material. A compound claim can require several kinds.
+
+Give the first sentence a specific subject and operative verb. Put the deciding condition, comparator or scope next to it. If removing *possibly* overstates the result, narrow the subject or choose a verb that describes the observation. If removing it changes nothing, cut it. A journal's tone cannot upgrade attribution. See [examples of claim strength](claim-strength-examples.md) when a draft is defensive or retains obsolete qualifications.
+
+- **Measurement or count.** Identify comparator, unit, denominator and timing or sampling conditions. Check key values and uncertainty against records. Distinguish the observed pattern from accounts capable of producing it; causal language requires identifying evidence.
+- **Formal proposition or construction.** State conditions, quantifiers and conclusion, then the decisive step or construction. Locate what an example illustrates and which condition a counterexample breaks. With numerical checks only, specify the checked domain and remaining general case.
+- **Interpretation or textual evidence.** Use a located passage in context, preserving speaker, author or record attribution. Identify what favors this reading over its rival, and how contrary cases or source selection limit the inference. A count requires a defined corpus and denominator.
+
+When new material changes one inference, revise that sentence and only dependent abstract, Discussion or caption text. Attribute researcher corrections separately from verified findings. In Discussion, distinguish the interpretation supported, remaining alternatives and the next evidence that separates them.
+
+**Reverse-read the section.** Read each paragraph's key judgment alone in order, removing connectors such as "therefore." If paragraph two requires paragraph three, move the definition or control earlier. If two adjacent paragraphs establish the same judgment, determine whether the second is independent corroboration, a boundary or a repeated display; keep or merge accordingly. Trace each claim back to the exact panel, table cell, quotation or derivation, matching object, version and type. Two settings run once each cannot become repeated measurements of one object in a prose rewrite. An exact equation does not establish that its approximation holds under field conditions. If the link needs evidence, narrow the sentence or verify; if it needs an explanation, supply its premise.
+
+Where confusion is plausible, identify raw data, calibrated observations, new simulations, formal derivations and teaching examples at first use. A successful script establishes the kind of output it actually produced. If a panel revision preserves the observation but defeats the attribution, state the observation directly and revise the attribution and its downstream claims. Leave unaffected findings intact.

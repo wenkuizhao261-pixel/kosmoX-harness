@@ -1,0 +1,95 @@
+/* Mounted inside the native board iframe so its theme and typeface apply. */
+.kx-reader {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: auto;
+  user-select: text;
+}
+.kx-reader * {
+  box-sizing: border-box;
+}
+.kx-reader textarea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  padding: 7px;
+  background: transparent;
+  color: inherit;
+  font: 12px/1.6 monospace;
+  white-space: pre;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.kx-scroll {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.kx-reader-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.kx-reader-tools input,
+.kx-reader-tools select {
+  font: inherit;
+  border: 1px solid #9995;
+  background: var(--card);
+  max-width: 110px;
+}
+.kx-grid-cell,
+.kx-column-head span {
+  position: absolute;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 3px 6px;
+  border: 1px solid #8883;
+  font: inherit;
+  line-height: 18px;
+  user-select: none;
+}
+.kx-grid-cell[aria-selected="true"],
+.kx-trace-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary, #3778a5) 20%, transparent);
+}
+.kx-column-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card, #fff);
+}
+.kx-column-head span {
+  background: var(--card, #fff);
+  color: var(--muted-foreground);
+}
+.kx-trace-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #8883;
+  padding: 5px 8px;
+}
+.kx-trace-row small,
+.kx-trace-row span {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

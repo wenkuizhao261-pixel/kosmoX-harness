@@ -1,0 +1,118 @@
+{
+  "drive": {
+    "coefficient_units": "absolute_delta_epsilon_r",
+    "omega": 0.13,
+    "regions": [
+      {
+        "kind": "layer",
+        "label": "layer",
+        "shape_index": null,
+        "tensor": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "terms": [
+      {
+        "coefficients": [
+          {
+            "im": 0.0,
+            "re": 0.06
+          }
+        ],
+        "spatial_order": [
+          0,
+          0
+        ],
+        "time_harmonic": -1
+      },
+      {
+        "coefficients": [
+          {
+            "im": 0.0,
+            "re": 0.06
+          }
+        ],
+        "spatial_order": [
+          0,
+          0
+        ],
+        "time_harmonic": 1
+      }
+    ]
+  },
+  "frequency": 1.7,
+  "inputs": [
+    {
+      "harmonic": 0,
+      "order": [
+        0,
+        0
+      ],
+      "polarization": "TE",
+      "side": "upper"
+    },
+    {
+      "harmonic": 0,
+      "order": [
+        0,
+        0
+      ],
+      "polarization": "TM",
+      "side": "upper"
+    }
+  ],
+  "model": {
+    "bloch_k": [
+      0.31,
+      0.13
+    ],
+    "claddings": [
+      1.0,
+      1.44
+    ],
+    "layer": {
+      "epsilon_background": 4.0,
+      "shapes": [],
+      "thickness": 0.4
+    },
+    "periods": [
+      1.0,
+      1.0
+    ],
+    "physics": "periodic_lossless_nondispersive"
+  },
+  "numerics": {
+    "frequency_radius": 0.02,
+    "harmonic_order": 2,
+    "maximum_workspace_bytes": 200000000,
+    "quadrature_order": 20,
+    "solver_maxiter": 200,
+    "solver_rtol": 2e-12,
+    "spatial_order": 0,
+    "z_order": 8
+  },
+  "operation": "periodic_source",
+  "required_validity": "finite_model",
+  "schema_version": 1,
+  "units": {
+    "bloch": "k*a",
+    "frequency": "omega*a/c",
+    "length": "a",
+    "time": "exp(-i*omega*t)"
+  }
+}

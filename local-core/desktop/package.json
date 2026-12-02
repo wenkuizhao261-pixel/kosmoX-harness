@@ -1,0 +1,9 @@
+{
+  "name": "kosmox-workbench",
+  "productName": "KosmoX Workbench",
+  "version": "0.2.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {"start": "electron .", "test:desktop": "node smoke.cjs"},
+  "devDependencies": {"electron": "43.8.4", "playwright-core": "1.62.1"}
+}

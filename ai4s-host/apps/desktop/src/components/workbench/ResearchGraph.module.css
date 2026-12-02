@@ -1,0 +1,261 @@
+.graph {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  min-width: 0;
+  color: var(--text);
+  background: var(--surface);
+}
+.toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.toolbar strong,
+.detailHeading span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.toolbar strong {
+  flex: 1;
+  font-weight: 550;
+  font-size: 13px;
+}
+.toolbar span,
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.toolbar button,
+.detailHeading button,
+.edgeInfo button,
+.disclosures button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border-radius: 4px;
+}
+.toolbar button:hover,
+.actions button:hover,
+.detailHeading button:hover,
+.edgeInfo button:hover,
+.disclosures button:hover {
+  background: var(--surface-2);
+}
+.toolbar button:disabled {
+  opacity: 0.4;
+}
+.scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  background: radial-gradient(var(--border) 0.8px, transparent 0.8px);
+  background-size: 16px 16px;
+}
+.board {
+  position: relative;
+  transform-origin: top left;
+}
+.edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.2px;
+}
+.hotEdge .line {
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+.hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.hit:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 3px;
+  outline: none;
+}
+.item {
+  position: absolute;
+  user-select: none;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  gap: 5px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  text-align: left;
+  box-shadow: 0 1px 3px #0001;
+  cursor: grab;
+  overflow: hidden;
+}
+.card:active {
+  cursor: grabbing;
+}
+.card:hover,
+.card[data-related] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+}
+.card[aria-pressed="true"] {
+  border: 2px solid var(--accent);
+  padding: 8px 11px;
+}
+.type {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 550;
+}
+.card strong {
+  flex: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.blurb {
+  font-size: 12px;
+  line-height: 1.3;
+  overflow: hidden;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.thumbnail {
+  max-width: 100%;
+  max-height: 44px;
+  object-fit: contain;
+  object-position: left top;
+}
+.disclosures {
+  position: absolute;
+  inset-inline-end: 5px;
+  top: 4px;
+  display: flex;
+  gap: 1px;
+  font-size: 10px;
+}
+.disclosures button {
+  padding: 3px;
+  background: var(--surface);
+}
+.details,
+.edgeInfo {
+  border-top: 1px solid var(--border);
+  flex: 0 1 auto;
+  max-height: 46%;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+  padding: 12px 18px;
+}
+.record {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+}
+.detailHeading,
+.edgeInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.detailHeading {
+  font-size: 12px;
+  color: var(--accent);
+}
+.details h3,
+.record h3 {
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 5px 0;
+  font-weight: 600;
+}
+.details p,
+.record p,
+.record dd,
+.details dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.details dl,
+.record dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 13px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.field {
+  display: contents;
+}
+.details dt,
+.record dt,
+.connections span {
+  color: var(--muted);
+}
+.mono {
+  font-family: monospace;
+}
+.actions,
+.connections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+}
+.actions button,
+.connections button {
+  padding: 4px 6px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  text-align: left;
+  font-size: 12px;
+}
+.actions button {
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.details h4,
+.record h4 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 13px 0 2px;
+}
+.hint {
+  padding: 6px 14px;
+}

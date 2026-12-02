@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "surface": "Packaged OpenCode over ACP, actual KosmoX plugin and OS CLI, loopback deterministic model, no renderer",
+  "checks": [
+    "Headless native session created a destination for existing source bytes and published stage one before reopening",
+    "Stage two kept the same candidate and old stages were rejected or idempotently replayed",
+    "A new CLI reader retrieved the pinned second revision after the original agent closed and the working file changed",
+    "A different page saw the available page name without receiving its candidate"
+  ],
+  "nativeToolEvents": [
+    "pending",
+    "in_progress",
+    "completed",
+    "pending",
+    "in_progress",
+    "completed",
+    "pending",
+    "in_progress",
+    "completed",
+    "pending",
+    "in_progress",
+    "failed"
+  ],
+  "first": {
+    "cursor": 1,
+    "material": {
+      "mime": "image/svg+xml",
+      "path": "spectrum.svg",
+      "revision": "8cea3a613e8209c0fd59fa5abcf8e0fe3d65214313edea4d8ffc1a47f95776ff"
+    },
+    "objectId": "spectrum-01",
+    "sequence": 1,
+    "sessionId": "ses_dd977568dffe94d64O4vVHVDN3"
+  },
+  "final": {
+    "cursor": 2,
+    "material": {
+      "mime": "image/svg+xml",
+      "path": "spectrum.svg",
+      "revision": "c8738ec9be9857b84c1eac5098b9b9926b5e97436026c9b58e8a9417024a03ef"
+    },
+    "objectId": "spectrum-01",
+    "sequence": 2,
+    "sessionId": "ses_dd977568dffe94d64O4vVHVDN3"
+  }
+}

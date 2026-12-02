@@ -1,0 +1,45 @@
+{
+  "format": "kosmox.demo.fixtures/1",
+  "source_project": "Project PTC topology",
+  "source_directory": "sptc_toolbox/results/numerical_foundation/native_periodic_agent_20261114",
+  "source_parent_commit": "744e7d4d352def2c8840995f08b0172395bfce22",
+  "provenance": "这些本地研究归档未被父仓提交跟踪。成员以原始字节的完整 SHA-256 标识。",
+  "archives": {
+    "uniform_tensor": {
+      "result.json": {
+        "bytes": 34374,
+        "sha256": "22616d04a9f57a4402f3163129f73ad5a7295950e6d4ef0c0f80e8d0e3a930c1"
+      },
+      "request.json": {
+        "bytes": 1974,
+        "sha256": "da3c0945f8abbf6ae3fae7226e805f6b4b590a4be675cf2518d2de813c0ed5d2"
+      },
+      "arrays.npz": {
+        "bytes": 9083,
+        "sha256": "f0cbdd72450340df7180b6dfb753b7cd7d5190d7c173aaccd31e933955f7ff57"
+      },
+      "material.npz": {
+        "bytes": 8075,
+        "sha256": "9cfdebe92791cc542c05f499ca64ed2ccea3f4faadecf9eefdfe08d4a68d4ff8"
+      }
+    },
+    "uniform_scalar": {
+      "result.json": {
+        "bytes": 34314,
+        "sha256": "8c0d32d08851a6c3ef47c24441e096e37c631196384c332ccb2076a302b2af44"
+      },
+      "request.json": {
+        "bytes": 1974,
+        "sha256": "d2dee4492160e47fc5660b218a5746764dbde8037e0e86e27be9cf0a4dddd6e3"
+      },
+      "arrays.npz": {
+        "bytes": 8786,
+        "sha256": "1a8ea932e7fbb48f43d20b653a39903cba8828914bad2ef890912c69357fd83f"
+      },
+      "material.npz": {
+        "bytes": 7914,
+        "sha256": "107bdf894713b39696097129dbd9c91b1acf492e4817c6e8840f6bf02ef7fcb6"
+      }
+    }
+  }
+}

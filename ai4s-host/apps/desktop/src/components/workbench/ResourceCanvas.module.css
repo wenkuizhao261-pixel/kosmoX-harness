@@ -1,0 +1,24 @@
+.board {position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;background-color:var(--kx-canvas-paper,var(--bg));background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 19%,transparent) .8px,transparent 1px);background-size:24px 24px;}
+.world {position:absolute;inset:0;pointer-events:none;transform-origin:0 0;}
+.sheet {position:absolute;inset:64px clamp(16px,4vw,74px) 50px;display:flex;flex-direction:column;min-width:0;min-height:0;pointer-events:auto;background:var(--kx-sheet-paper);color:var(--text);border:1px solid var(--kx-sheet-edge);border-radius:var(--kx-sheet-radius);overflow:hidden;box-shadow:var(--kx-sheet-shadow);}
+.handle {display:flex;gap:8px;align-items:center;min-height:34px;padding:0 13px;flex:none;cursor:grab;touch-action:none;user-select:none;background:var(--kx-sheet-paper);color:var(--muted);font-family:var(--kx-sheet-font);font-weight:500;font-size:13px;border-bottom:1px solid color-mix(in srgb,var(--kx-sheet-edge) 47%,transparent);}
+.handle:active {cursor:grabbing;}
+.grip {margin-inline-start:auto;color:var(--muted);}
+.content {flex:1;min-height:0;min-width:0;overflow:auto;}
+.camera {position:absolute;bottom:10px;left:15px;display:inline-flex;gap:2px;align-items:center;border:1px solid var(--kx-sheet-edge);border-radius:var(--kx-floating-radius);padding:2px;background:var(--kx-control-fill);color:var(--text);box-shadow:var(--kx-sheet-shadow);}
+.camera span {min-width:35px;text-align:center;font-size:11px;font-variant-numeric:tabular-nums;}
+.camera button {width:27px;height:26px;display:grid;place-items:center;border-radius:5px;}
+.camera button:hover {background:var(--kx-control-hover);}
+.camera button:disabled {opacity:.4;}
+/* Preferences are themselves sheets. Let the canvas show between the groups. */
+.board[data-resource="settings"] .sheet {
+  inset:55px max(16px,calc((100% - 820px)/2)) 47px;
+  border:0;background:transparent;box-shadow:none;overflow:visible;
+}
+.board[data-resource="settings"] .handle {
+  align-self:flex-start;gap:9px;height:29px;min-height:29px;
+  border:1px solid var(--kx-sheet-edge);border-radius:var(--kx-floating-radius);
+  background:var(--kx-control-fill);box-shadow:var(--kx-sheet-shadow);
+}
+.board[data-resource="settings"] .content {overflow:hidden;}
+@media(max-width:720px){.sheet{inset:58px 8px 45px;}.camera{bottom:6px;left:8px;}}

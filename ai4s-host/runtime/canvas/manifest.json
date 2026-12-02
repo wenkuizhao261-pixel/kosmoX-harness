@@ -1,0 +1,14 @@
+{
+  "upstream": "https://github.com/vcmf/dim0",
+  "commit": "1bf00bae37bf06234271b6e16e014f2395b3d335",
+  "sourceOverlay": "upstream-work.patch",
+  "overlaySha256": "06d3911856e4f97da454cc6cb161902db5b66c5bb15b013cb6a17bc62c479a7b",
+  "archiveSha256": "ae4f089684535258f8c2dde9e68d50130c48a6f69d0b8fa233bc301838c4611c",
+  "entries": 564,
+  "notices": {
+    "LICENSE-Dim0": "c313d3a22abc8cfcfe62bf4abc7fbeea53f79a35bef78e9c06fd1e973bb63e0b",
+    "THIRD-PARTY-NOTICES.txt": "465f91cd1a1295a322cfbc1ba56888acb6d864e7cee455b878e8cd14cefdb027"
+  },
+  "readerOverlay": "board-readers.patch",
+  "readerOverlaySha256": "7ac437b549aaec34b7a551f8451ec9921415913045f394ec29d90008b22f1fb2"
+}

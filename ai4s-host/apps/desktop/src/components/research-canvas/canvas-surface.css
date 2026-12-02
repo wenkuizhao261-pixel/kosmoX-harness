@@ -1,0 +1,56 @@
+/* The board bundle ships the same fonts for its native text, notes and object labels. */
+@font-face {
+  font-family: "KosmoX Board Sans";
+  src: url("/dim0/assets/atkinson-hyperlegible-next-latin-400-normal-FfmJh7DR.woff2")
+    format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "KosmoX Board Sans";
+  src: url("/dim0/assets/atkinson-hyperlegible-next-latin-500-normal-gHP6TDRs.woff2")
+    format("woff2");
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "KosmoX Board Serif";
+  src: url("/dim0/assets/lora-latin-400-normal-DnxXpLNu.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "KosmoX Board Label";
+  src: url("/dim0/assets/architects-daughter-latin-400-normal-DOGE_9Aw.woff2")
+    format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --kx-canvas-paper: #eeeff1;
+  --kx-sheet-paper: color-mix(in srgb, #ffffff 74%, var(--surface));
+  --kx-sheet-edge: color-mix(in srgb, var(--text) 27%, var(--surface));
+  --kx-sheet-radius: 11px;
+  --kx-sheet-shadow: 0 1px 2px rgb(25 30 33 / 9%), 0 3px 6px rgb(25 30 33 / 4%);
+  --kx-floating-radius: 12px;
+  --kx-control-fill: color-mix(in srgb, var(--surface) 93%, transparent);
+  --kx-control-hover: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --kx-control-ring: color-mix(in srgb, #8873cf 78%, var(--text));
+  --kx-sheet-font:
+    "KosmoX Board Sans", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  --kx-sheet-prose:
+    "KosmoX Board Serif", Georgia, "Noto Serif CJK SC", "Songti SC", serif;
+  --kx-sheet-label:
+    "KosmoX Board Label", var(--kx-sheet-font);
+}
+[data-theme="dark"] {
+  --kx-canvas-paper: #222428;
+  --kx-sheet-paper: color-mix(in srgb, var(--surface) 95%, #ffffff);
+  --kx-sheet-shadow: 0 1px 2px rgb(0 0 0 / 18%), 0 3px 6px rgb(0 0 0 / 8%);
+  --kx-control-ring: color-mix(in srgb, #bba2ff 80%, var(--text));
+}

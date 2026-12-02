@@ -1,0 +1,6 @@
+# The offline distribution and its pinned digest inputs must keep their original bytes.
+board.tar.gz binary
+LICENSE-Dim0 -text
+THIRD-PARTY-NOTICES.txt -text -whitespace
+upstream-work.patch -text -whitespace
+board-readers.patch -text -whitespace

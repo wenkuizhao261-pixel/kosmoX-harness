@@ -1,0 +1,232 @@
+/* Appearance cubes and the font-size stepper, ported from DeepSeek Harness
+   ui-theme AppearanceRow.module.css / FontSizeRow.module.css (MIT, (c) 2026
+   DeepSeek). Horizontal padding matches this app's settings rows (16px). */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+}
+.title {
+  color: var(--text);
+  font: 500 13px/1.4 var(--kx-sheet-font);
+}
+.cubeRow {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-radius: 8px;
+  padding: 3px;
+  background: var(--kx-control-hover);
+}
+.themeCube {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 29px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--muted);
+  font: 500 13px/1.4 var(--kx-sheet-font);
+  cursor: pointer;
+}
+.themeCube > svg {width: 16px; height: 16px;}
+.themeCube:hover, .themeCube:focus-visible {color: var(--text);}
+.selected {
+  color: var(--text);
+  border-color: var(--kx-sheet-edge);
+  background: var(--kx-sheet-paper);
+  box-shadow: var(--kx-sheet-shadow);
+}
+
+/* Variant swatches: a small window drawn in the variant's own colours (the
+   preview carries data-theme / data-variant, so var() resolves to them).
+   The ring is the page's, set on the button before the preview re-themes. */
+.swatchRow {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  --ring: var(--kx-sheet-edge);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.swatch:hover .preview {
+  --ring-width: 1px;
+}
+
+.swatchOn {
+  --ring: var(--kx-control-ring);
+  color: var(--text);
+}
+
+.preview {
+  display: flex;
+  width: 120px;
+  height: 72px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 0 0 var(--ring-width, 0.5px) var(--ring);
+}
+
+.swatchOn .preview {
+  --ring-width: 1.5px;
+}
+
+.previewSide {
+  width: 28%;
+  background: var(--bg);
+  border-right: 0.5px solid var(--border-faint);
+}
+
+.previewMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 8px 8px;
+  background: var(--surface);
+}
+
+.previewText,
+.previewMuted {
+  height: 4px;
+  border-radius: 2px;
+}
+
+.previewText {
+  width: 72%;
+  background: var(--text);
+}
+
+.previewMuted {
+  width: 48%;
+  background: var(--muted);
+}
+
+.previewTerm {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 0.5px solid var(--border);
+}
+
+.previewTerm i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 12px;
+}
+
+.desc {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  padding-inline-end: 12px;
+  height: 36px;
+  border: 1px solid var(--kx-sheet-edge);
+  border-radius: 6px;
+  background: var(--kx-control-fill);
+}
+
+.value {
+  min-width: 18px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.unit {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.arrows {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 1;
+}
+
+.stepper:hover .arrows,
+.stepper:focus-within .arrows {
+  opacity: 1;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--kx-control-hover);
+}
+
+.arrow:disabled {
+  color: var(--muted);
+  cursor: default;
+}

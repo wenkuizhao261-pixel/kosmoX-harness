@@ -1,0 +1,195 @@
+#studio {
+  --paper: #f9f8f5;
+  --surface: #fffefb;
+  --ink: #262724;
+  --muted: #676860;
+  --rule: #dcdad2;
+  --accent: #923f2d;
+  --light-accent: #f3e7df;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(276px, 25vw, 390px);
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper);
+}
+#shell[data-route="home"] #studio { display: none; }
+#studio *, #studio *::before, #studio *::after { box-sizing: border-box; }
+#studio [hidden] { display: none !important; }
+#studio .evolution { margin-bottom: 26px; }
+#studio #evolution-list { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+#studio #evolution-list article { border-left: 2px solid var(--rule); padding: 4px 12px 9px; margin: 4px 0; }
+#studio #evolution-list article:first-child { border-color: var(--accent); }
+#studio #evolution-list header { display: flex; gap: 12px; align-items: baseline; font-weight: 600; color: var(--ink); }
+#studio #evolution-list time { color: var(--muted); font-size: 11px; font-weight: 400; }
+#studio #evolution-list .basis-link { width: auto; min-height: 24px; margin: 3px 0; font-size: 11px; }
+#studio h1, #studio h2, #studio h3, #studio p, #studio figure { margin: 0; }
+#studio button, #studio input, #studio select, #studio textarea { font: inherit; }
+#studio button {
+  min-height: 31px;
+  padding: 4px 11px;
+  border: 1px solid #c9c7be;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  cursor: pointer;
+}
+#studio button:hover:enabled { border-color: #8f9087; background: #edece6; }
+#studio button:disabled { opacity: .42; cursor: default; }
+#studio .studio-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+#studio .studio-primary:hover:enabled { border-color: #773323; background: #773323; }
+#studio :focus-visible { outline: 2px solid #ac5d43; outline-offset: 2px; }
+#studio input, #studio select, #studio textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid #cac9c0;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#studio textarea { resize: vertical; }
+#studio label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+#studio details { margin: 0; }
+#studio summary { color: #56574f; cursor: pointer; font-size: 12px; }
+#studio summary:hover { color: var(--accent); }
+#studio .studio-main {
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+#studio #work-area, #studio #welcome {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 30px clamp(18px, 2.55vw, 48px) 44px;
+}
+#studio #welcome { border: 0; }
+#studio #welcome p { margin-top: 12px; color: var(--muted); }
+#studio .studio-heading { position: relative; padding-right: 82px; }
+#studio .work-kicker { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; color: var(--muted); font-size: 12px; }
+#studio .crumb-line { display: inline-block; width: 20px; height: 2px; background: #ba7154; }
+#studio #work-badge {
+  border-left: 1px solid #cbc6ba;
+  padding-left: 9px;
+  color: #8c4936;
+  font-size: 11px;
+}
+#studio #work-title { font-size: clamp(22px,2.2vw,33px); line-height: 1.28; font-weight: 650; letter-spacing: -.045em; overflow-wrap: anywhere; }
+#studio #work-focus { margin-top: 7px; color: var(--muted); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#studio #work-focus:empty { display: none; }
+#studio .work-editor { position: absolute; top: 26px; right: 0; }
+#studio .work-editor>summary { list-style: none; }
+#studio .work-editor[open] { z-index: 3; width: min(330px,100%); padding: 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); box-shadow: 0 6px 18px #30281b16; }
+#studio .work-editor[open]>summary { text-align: right; }
+#studio .studio-tabs { display: flex; gap: 25px; margin: 18px 0 0; border-bottom: 1px solid var(--rule); }
+#studio .studio-tabs>button { margin-bottom: -1px; padding: 7px 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); font-size: 13px; }
+#studio .studio-tabs>button:hover { background: none; color: var(--ink); }
+#studio .studio-tabs>button[aria-selected="true"], #studio .studio-tabs>button.active { border-bottom-color: var(--accent); color: var(--accent); }
+#studio .studio-panel { margin: 0; padding: 20px 0 0; border: 0; }
+#studio h2 { font-size: 19px; line-height: 1.45; font-weight: 650; letter-spacing: -.025em; }
+#studio h3 { margin: 18px 0 6px; color: #484940; font-size: 13px; }
+#studio .object-head, #studio .figure-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#studio .object-head { align-items: flex-start; margin-bottom: 13px; }
+#studio .object-type { margin-top: 3px; color: var(--muted); font: 11px/1.5 "IBM Plex Mono", Consolas, monospace; overflow-wrap: anywhere; }
+#studio .quiet-button { border-color: #d6d3c9; background: transparent; }
+#studio .spectrum-source { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; }
+#studio #spectrum { background: var(--surface); font-family: "IBM Plex Mono","Microsoft YaHei UI",Consolas,monospace; }
+#studio #direction-figure { margin: 16px 0 0; padding: 14px 16px 0; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+#studio #direction-figure figcaption { font-size: 14px; color: var(--ink); font-weight: 650; }
+#studio i { font-family: Cambria,Georgia,serif; font-size: 1.05em; }
+#studio .figure-legend { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+#studio .figure-legend::before { content: ""; width: 13px; height: 2px; background: #6d7167; }
+#studio #direction-chart { display: block; width: 100%; height: clamp(160px,23vh,255px); margin: 5px 0 0; background: transparent; cursor: crosshair; }
+#studio .readout { display: flex; align-items: baseline; gap: 13px; margin: 0 -16px; padding: 7px 16px; border-top: 1px solid #e9e5dd; color: var(--muted); background: #f6f4ee; font-size: 11px; }
+#studio #chart-reading { color: #6f3323; font: 600 12px/1.5 "IBM Plex Mono","Microsoft YaHei UI",Consolas,monospace; }
+#studio .spectrum-actions, #studio .spectrum-selects, #studio .action-pair, #studio .inline-form, #studio .composer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#studio .spectrum-actions { justify-content: space-between; padding: 11px 0 14px; }
+#studio .spectrum-selects label { display: flex; align-items: center; gap: 5px; }
+#studio .spectrum-selects select { width: auto; padding: 3px 5px; font-size: 12px; }
+#studio .table-scroll { overflow-x: auto; }
+#studio .spectrum-table { width: 100%; margin: 3px 0 0; border-collapse: collapse; color: #3b3c36; font: 12px/1.55 "IBM Plex Mono","Microsoft YaHei UI",Consolas,monospace; font-variant-numeric: tabular-nums; }
+#studio .spectrum-table caption { margin-bottom: 7px; text-align: left; color: var(--ink); font: 600 13px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif; }
+#studio .spectrum-table caption span { margin-left: 7px; color: var(--muted); font-weight: 400; font-size: 11px; }
+#studio .spectrum-table th, #studio .spectrum-table td { padding: 5px 9px; text-align: right; border-bottom: 1px solid #e3e1d9; }
+#studio .spectrum-table th:first-child, #studio .spectrum-table td:first-child { text-align: left; }
+#studio .spectrum-table th { background: #efeee8; color: var(--muted); font-size: 11px; font-weight: 500; }
+#studio .spectrum-table tr.active { background: var(--light-accent); color: #733d2a; }
+#studio .spectrum-table tr.active td:first-child { box-shadow: inset 2px 0 var(--accent); }
+#studio .spectrum-table tbody tr { cursor: pointer; }
+#studio .spectrum-table tbody tr:hover { background: #efede7; }
+#studio .record-section { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 15px; }
+#studio .record-list { color: var(--muted); font-size: 13px; }
+#studio .record-list>.row { display: block; width: 100%; margin: 5px 0; padding: 8px 12px; text-align: left; overflow-wrap: anywhere; }
+#studio .record-list>.row.selected { border-color: #bd8b77; background: var(--light-accent); }
+#studio .record-list>.item { padding: 6px 0; border-bottom: 1px solid var(--rule); white-space: pre-wrap; overflow-wrap: anywhere; }
+#studio .record-list>.item strong { margin-right: 8px; color: var(--ink); }
+#studio .record-preview { margin: 7px 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 4px; background: #f1f0eb; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 275px; overflow: auto; font: 12px/1.65 "IBM Plex Mono",Consolas,monospace; }
+#studio .record-fold { margin: 8px 0; padding: 7px 0; }
+#studio .studio-form { display: grid; align-items: start; gap: 8px; margin: 10px 0 0; }
+#studio .studio-form>button { justify-self: start; }
+#studio .inline-form { margin: 9px 0; flex-wrap: nowrap; align-items: stretch; }
+#studio .inline-form input { flex: 1; }
+#studio .inline-form button { flex-shrink: 0; }
+#studio .studio-agent {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  position: static;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--rule);
+  background: #f5f4ef;
+}
+#studio .agent-head, #studio .agent-title { display: flex; align-items: center; gap: 10px; }
+#studio .agent-head { justify-content: space-between; padding: 24px 17px 12px; }
+#studio .agent-head h2 { font-size: 17px; }
+#studio .agent-symbol { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 5px; background: #e8e2d7; color: #665642; font: 18px/1 Georgia,serif; }
+#studio .agent-head button { min-height: 28px; font-size: 11px; }
+#studio .agent-config { display: grid; grid-template-columns: minmax(83px,.75fr) minmax(0,1.1fr); gap: 8px; padding: 0 17px; }
+#studio .agent-config label { font-size: 11px; }
+#studio .agent-config select { min-height: 30px; padding: 4px; font-size: 12px; }
+#studio #agent-status { flex-shrink: 0; padding: 7px 17px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+#studio #messages { flex: 1 1 0; min-height: 0; max-height: none; padding: 8px 17px; overflow: auto; border-top: 1px solid var(--rule); scrollbar-gutter: stable; }
+#studio #messages .item { margin: 0 0 13px; padding: 0; border: 0; overflow-wrap: anywhere; }
+#studio #messages .item strong { display: block; margin-bottom: 3px; color: #71503f; font-size: 11px; font-weight: 600; }
+#studio #messages .item span { white-space: pre-wrap; }
+#studio .agent-dock { flex: 0 0 auto; padding: 10px 14px 15px; border-top: 1px solid var(--rule); }
+#studio #selection-chip { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 0 0 6px; padding: 4px 8px; border: 1px solid #d1bcae; background: var(--light-accent); color: #6e4235; font-size: 11px; border-radius: 4px; }
+#studio #selection-chip button { min-height: 22px; padding: 0 4px; background: none; border: none; font-size: 11px; }
+#studio .agent-composer { padding: 7px; border: 1px solid #c9c4b8; border-radius: 7px; background: var(--surface); }
+#studio #agent-input { height: 66px; max-height: 24vh; padding: 5px; border: 0; border-radius: 0; background: transparent; }
+#studio .composer-actions { justify-content: space-between; gap: 6px; }
+#studio #agent-stop { border: 0; background: none; font-size: 11px; }
+#studio #agent-stop:disabled { visibility: hidden; }
+#studio #agent-send { min-width: 56px; min-height: 28px; }
+.wb-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+@media (max-width: 1060px) {
+  #studio { grid-template-columns: minmax(0,1fr) clamp(238px,24vw,276px); }
+  #studio #work-area { padding: 21px 17px 32px; }
+  #studio .agent-config, #studio #messages { padding-inline: 12px; }
+  #studio .agent-head { padding: 20px 12px 10px; }
+  #studio .spectrum-actions { gap: 7px; }
+  #studio .spectrum-selects { width: 100%; }
+}
+@media (max-width: 800px) {
+  #studio { display: flex; flex-direction: column; overflow-y: auto; }
+  #studio .studio-main { flex: none; height: auto; overflow: visible; scrollbar-gutter: auto; }
+  #studio .studio-agent { flex: none; min-height: 420px; height: min(80vh,720px); border-top: 1px solid var(--rule); border-left: 0; }
+}

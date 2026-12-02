@@ -1,0 +1,49 @@
+{
+  "activityMs": [
+    67.8561,
+    39.9489,
+    43.0501,
+    46.8965,
+    40.899,
+    41.4585
+  ],
+  "activityQuery": "all records in two keyset pages, asserted 128 distinct IDs and rank",
+  "checks": [
+    "128 Work IDs and latest Work verified on all six queries",
+    "Byte-equivalent whole document restored at every measured revision"
+  ],
+  "databaseAfterPinBytes": 585728,
+  "imageBytes": 524308,
+  "materialRegistrationMs": 39.6199,
+  "page": [
+    {
+      "archiveBytes": 699621,
+      "databaseBytes": 1290240,
+      "growthBytes": 704512,
+      "operation": "first_placement",
+      "reopenMs": 11.6574,
+      "revision": 1,
+      "saveMs": 43.5865
+    },
+    {
+      "archiveBytes": 4197048,
+      "databaseBytes": 4792320,
+      "growthBytes": 3502080,
+      "operation": "six_placements_of_same_source",
+      "reopenMs": 69.1558,
+      "revision": 2,
+      "saveMs": 240.8996
+    },
+    {
+      "archiveBytes": 4197186,
+      "databaseBytes": 4796416,
+      "growthBytes": 4096,
+      "operation": "one_geometry_move",
+      "reopenMs": 58.1545,
+      "revision": 3,
+      "saveMs": 232.21030000000002
+    }
+  ],
+  "records": 128,
+  "surface": "Rust osd-core dev build, Windows, synthetic local project on host TEMP. Cold = empty application index; OS file cache is uncontrolled."
+}

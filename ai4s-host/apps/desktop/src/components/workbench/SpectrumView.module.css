@@ -1,0 +1,80 @@
+.spectrum {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px clamp(10px, 3%, 22px);
+  overflow: auto;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+.header { margin-bottom: 12px; }
+.heading, .toolbar, .legend, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.heading { justify-content: space-between; }
+.heading strong { font-size: 16px; font-weight: 600; }
+.heading code, .header small, .plot small, .unit, .legend, .inspector dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.heading code, .table td, .inspector dd {
+  font-variant-numeric: tabular-nums;
+  font-family: "JetBrains Mono", monospace;
+}
+.toolbar { border-block: 1px solid var(--border); padding-block: 8px; }
+.toolbar select, .compare, .actions button {
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background-color: var(--surface);
+  color: var(--text);
+}
+.compare, .actions button, .table button { display: inline-flex; gap: 4px; align-items: center; }
+.toolbar select { max-width: 100%; }
+.compare { margin-inline-start: auto; }
+.compare:hover, .actions button:hover:enabled { background-color: var(--surface-2); }
+.spectrum button:focus-visible, .toolbar select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.actions button:disabled { opacity: .5; }
+.unit { margin: 12px 0 3px; }
+.plot { margin: 8px 0 12px; }
+.plot svg { display: block; width: 100%; max-width: 700px; margin: 6px auto; }
+.legend span, .legend label { display: inline-flex; align-items: center; gap: 5px; }
+.legend label { margin-inline-start: auto; }
+.legend input { accent-color: var(--accent); }
+.upper { color: var(--series-1); }
+.lower { color: var(--series-2); }
+.legend .upper::before, .legend .lower::before { content: ""; width: 16px; border-top: 2px solid; }
+.legend .lower::before { border-top-style: dashed; }
+.curve { fill: none; stroke: currentColor; stroke-width: 2; }
+.plot circle { fill: currentColor; }
+.axis line { stroke: var(--border); }
+.axis text, .axisTitle, .pointTarget text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.pointTarget { cursor: pointer; outline: none; }
+.pointTarget line { stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 2 3; opacity: 0; }
+.pointTarget:hover line, .pointTarget[aria-pressed="true"] line, .pointTarget:focus-visible line { opacity: 1; }
+.pointTarget:focus-visible rect { stroke: var(--accent); }
+.pointTarget[aria-pressed="true"] text { fill: var(--text); font-weight: 700; }
+.tableWrap { overflow-x: auto; margin: 8px 0 14px; }
+.table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.table td, .table th { padding: 5px; text-align: end; white-space: nowrap; }
+.table thead th { font-weight: 500; }
+.table td, .table tbody th { border-top: 1px solid var(--border); }
+.table button { padding: 2px; color: inherit; }
+.table tbody tr { cursor: pointer; }
+.table tbody tr:hover, .table tbody tr[data-selected="true"] { background-color: var(--surface-2); }
+.table tr[data-selected="true"] th { box-shadow: inset 3px 0 var(--accent); }
+.inspector { border-block-start: 1px solid var(--border); padding: 10px 0 5px; }
+.inspector dl { display: flex; gap: 6px 18px; flex-wrap: wrap; margin-top: 5px; }
+.inspector dd { margin: 0; font-size: 12px; }
+.actions { margin-top: 8px; }

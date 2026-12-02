@@ -1,0 +1,72 @@
+.section {
+  margin: 24px 0 0;
+  border: 1px solid var(--kx-sheet-edge);
+  border-radius: var(--kx-sheet-radius);
+  background: var(--kx-sheet-paper);
+  box-shadow: var(--kx-sheet-shadow);
+  color: var(--text);
+  font-family: var(--kx-sheet-font);
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 11px;
+  border-bottom: 1px solid color-mix(in srgb, var(--kx-sheet-edge) 48%, transparent);
+}
+.title, .rowTitle { margin: 0; font-weight: 600; line-height: 1.35; color: var(--text); }
+.title {font-size: 15px;}
+.description { margin-top: 3px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.body {min-width: 0;}
+.padded {padding: 12px 16px;}
+.row {padding: 11px 16px;}
+.rowTitle {font-size: 13px; font-weight: 500;}
+
+.input, .chip, .action {
+  box-sizing: border-box;
+  min-width: 0;
+  background-color: var(--kx-control-fill);
+  color: var(--text);
+  border: 1px solid var(--kx-sheet-edge);
+  border-radius: 6px;
+  font-family: var(--kx-sheet-font);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.input {min-height: 34px;}
+.chip, .action {min-height: 30px;}
+.chip {cursor: pointer;}
+.input::placeholder {color: var(--muted);}
+.input:hover:not(:disabled), .chip:hover:not(:disabled), .action:hover:not(:disabled) {background-color: var(--kx-control-hover);}
+.input:focus-visible, .chip:focus-visible, .action:focus-visible, .switcher:focus-visible {
+  outline: 2px solid var(--kx-control-ring);
+  outline-offset: 2px;
+}
+.input:disabled, .chip:disabled, .action:disabled, .switcher:disabled {cursor: not-allowed; opacity: .5;}
+.switcher {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--text) 34%, var(--kx-sheet-paper));
+  transition: background-color .14s;
+}
+.switcher[aria-checked="true"] {background-color: var(--text);}
+.switcher > span {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  transform: translateX(2px);
+  transition: transform .14s;
+  background: var(--kx-sheet-paper);
+  box-shadow: var(--kx-sheet-shadow);
+}
+.switcher[aria-checked="true"] > span {transform: translateX(18px);}
+:dir(rtl) .switcher > span {transform: translateX(-2px);}
+:dir(rtl) .switcher[aria-checked="true"] > span {transform: translateX(-18px);}
+@media (prefers-reduced-motion:reduce) {
+  .switcher, .switcher > span {transition: none;}
+}

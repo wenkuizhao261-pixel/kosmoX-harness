@@ -1,0 +1,171 @@
+diff --git a/webui/src/features/board/harness/node-types/code-sandbox/view.tsx b/webui/src/features/board/harness/node-types/code-sandbox/view.tsx
+index 23c3980..2735876 100644
+--- a/webui/src/features/board/harness/node-types/code-sandbox/view.tsx
++++ b/webui/src/features/board/harness/node-types/code-sandbox/view.tsx
+@@ -62,6 +62,7 @@ export function CodeSandboxView({ id }: CodeSandboxViewProps) {
+   }, [display, language, shikiThemes])
+ 
+   if (!node) return null
++  if (materialReader(node)) return <MaterialMount node={node} />
+ 
+   const label = data.label?.markdown
+ 
+@@ -117,3 +118,4 @@ export function CodeSandboxView({ id }: CodeSandboxViewProps) {
+     </div>
+   )
+ }
++import { MaterialMount, materialReader } from "@/kosmox/material-mount"
+diff --git a/webui/src/features/board/harness/node-types/sheet/view.tsx b/webui/src/features/board/harness/node-types/sheet/view.tsx
+index 6e16d75..1d81378 100644
+--- a/webui/src/features/board/harness/node-types/sheet/view.tsx
++++ b/webui/src/features/board/harness/node-types/sheet/view.tsx
+@@ -135,6 +135,7 @@ export function SheetView({ id }: SheetViewProps) {
+   )
+ 
+   if (!node) return null
++  if (materialReader(node)) return <MaterialMount node={node} />
+ 
+   const label = data.label?.markdown
+   const body = node.content?.trim() ?? ""
+@@ -275,3 +276,4 @@ export function SheetView({ id }: SheetViewProps) {
+     </div>
+   )
+ }
++import { MaterialMount, materialReader } from "@/kosmox/material-mount"
+diff --git a/webui/src/kosmox/material-bridge.tsx b/webui/src/kosmox/material-bridge.tsx
+index 7f306c6..9e0aa6f 100644
+--- a/webui/src/kosmox/material-bridge.tsx
++++ b/webui/src/kosmox/material-bridge.tsx
+@@ -134,7 +134,7 @@ async function resolveImageSize(material: Material) {
+ function shapeFor(m: Material) {
+   const ext = m.path.split(".").pop()?.toLowerCase() || ""
+   if (m.mime.startsWith("image/")) return "image" as const
+-  if (/^(csv|tsv)$/.test(ext) || /csv|tab-separated/.test(m.mime)) return "sheet" as const
++  if (/^(csv|tsv|xlsx)$/.test(ext) || /csv|tab-separated/.test(m.mime)) return "sheet" as const
+   if (ext === "md" || ext === "txt") return "sheet" as const
+   return "code-sandbox" as const
+ }
+@@ -254,9 +254,10 @@ function sourceOf(n: Node) {
+ }
+ function capture(
+   store: CanvasStore,
+-  selector: { nodeId: string; value: Record<string, unknown> } | null,
++  selector: Focus | null,
+ ) {
+-  const ids = store.getSelection()
++  const nativeIds = store.getSelection()
++  const ids = !nativeIds.length && selector ? [asNodeId(selector.nodeId)] : nativeIds
+   const nodes = ids.flatMap((id) => {
+     const n = store.getNode(asNodeId(String(id)))
+     return n ? [n] : []
+@@ -271,6 +272,8 @@ function capture(
+     )
+   return {
+     refs: nodes.map((n) => {
++      if (selector?.nodeId === String(n.id) && selector.revision && selector.revision !== metadata(n)?.revision)
++        throw Error("The material changed. Select its new range before attaching.")
+       const range = selector?.nodeId === String(n.id) ? selector.value : undefined
+       const ref = {
+         nodeId: String(n.id),
+@@ -288,7 +291,7 @@ function capture(
+   }
+ }
+ 
+-type Focus = { nodeId: string; value: Record<string, unknown> }
++type Focus = { nodeId: string; value: Record<string, unknown>; revision?: string }
+ function imageRegionPicker(setFocus: (focus: Focus) => void) {
+   let drag: {
+     id: string
+@@ -306,7 +309,7 @@ function imageRegionPicker(setFocus: (focus: Focus) => void) {
+   }
+   const down = (e: PointerEvent) => {
+     if (
+-      !e.altKey ||
++      (!e.altKey && document.documentElement.dataset.kxRegion !== "on") ||
+       e.button !== 0 ||
+       !(e.target instanceof Element) ||
+       !e.target.closest("[data-kosmox-native-board]")
+@@ -425,7 +428,8 @@ export function MaterialBridge() {
+       const point = e.target instanceof Element ? e.target : undefined
+       const cell = point?.closest<HTMLTableCellElement>("td,th")
+       const wrapper = point?.closest<HTMLElement>("[data-kosmox-dim0-node]")
+-      if (!wrapper) return
++      if (point?.closest("[data-kx-reader]")) return
++      if (!wrapper) { if (focus?.value?.kind !== "image-roi") focus = null; return }
+       const nodeId = wrapper.dataset.kosmoxDim0Node!
+       if (cell && getCanvasStoreRef()?.getNode(asNodeId(nodeId))) {
+         const tr = cell.parentElement as HTMLTableRowElement
+@@ -505,6 +509,31 @@ export function MaterialBridge() {
+             const n = place(store, m)
+             await getBoardPersistenceRef()?.flush()
+             send({ type: "placed", id: m.id, nodeId: n.id, nodeType: n.type })
++          } else if (m.type === "region-mode") {
++            document.documentElement.dataset.kxRegion = (m as any).enabled ? "on" : "off"
++          } else if (m.type === "trace") {
++            const trace = (m as any).trace
++            if (!trace?.sessionId || !Array.isArray(trace.rows) || !trace.rows.length || trace.rows.length > 2000) throw Error("Invalid session trace.")
++            const board = useBoardAppStore.getState()
++            const note = createDefaultNote({boardId:board.boardId!,nodeType:"sheet"})
++            note.parentId = board.rootId ?? undefined
++            note.label = {markdown: trace.title || trace.sessionId}
++            Object.assign(note.properties,{kosmoxTrace:trace})
++            note.properties.nodeSize = {type:"size",size:{width:440,height:290}}
++            note.properties.nodePosition = {type:"position",position:freePosition(store,440,290)}
++            note.properties.nodeZIndex = {type:"number",number:store.getNodeCount()}
++            const nid = store.addNode(noteToNode(note))
++            await getBoardPersistenceRef()?.flush()
++            send({type:"placed",id:m.id,nodeId:nid})
++          } else if (m.type === "focus-reader") {
++            const candidate = (m as any).focus
++            const n = candidate && store.getNode(asNodeId(candidate.nodeId))
++            if (n) {
++              // Selecting content leaves style and geometry tools closed. The
++              // native header remains available for moving and connecting.
++              store.setSelection([])
++              focus = candidate.value ? {...candidate,revision:metadata(n)?.revision} : null
++            }
+           } else if (m.type === "capture") {
+             send({ type: "selection", id: m.id, ...capture(store, focus) })
+           }
+diff --git a/webui/src/kosmox/material-mount.tsx b/webui/src/kosmox/material-mount.tsx
+new file mode 100644
+index 0000000..756f542
+--- /dev/null
++++ b/webui/src/kosmox/material-mount.tsx
+@@ -0,0 +1,36 @@
++import { useEffect, useRef } from "react"
++import type { Node } from "@canvas-harness/core"
++import { NodeTitleCaption } from "@/features/board/harness/shared-views"
++
++// The host renders the pinned bytes inside this native node. Its position,
++// selection handles, connectors and page history remain owned by the canvas.
++export function materialReader(node: Node) {
++  const props = (node.data as any)?.properties
++  return props?.kosmoxTrace || props?.kosmoxSource
++}
++
++export function MaterialMount({ node }: { node: Node }) {
++  const mount = useRef<HTMLDivElement>(null)
++  const data = node.data as any
++  const binding = materialReader(node)
++  useEffect(() => {
++    if (!mount.current) return
++    const element = mount.current
++    element.dataset.kxBinding = JSON.stringify(binding)
++    // Content for notebook cells and trace rows is already frozen on the page.
++    if (binding.sessionId || binding.path?.toLowerCase().endsWith(".ipynb")) {
++      (element as any).kxText = node.content ?? ""
++    }
++    window.dispatchEvent(new Event("kx-reader-mounts"))
++    return () => { window.dispatchEvent(new Event("kx-reader-mounts")) }
++  }, [binding, node.content])
++  return <div data-kosmox-dim0-node={String(node.id)} className="pointer-events-none relative h-full w-full">
++    <div className="absolute inset-0 overflow-hidden rounded-2xl bg-card shadow-sm">
++      <div className="h-6 px-3 text-xs leading-6 opacity-65">{data.label?.markdown}</div>
++      <div ref={mount} data-kx-reader={String(node.id)} className="pointer-events-auto absolute inset-x-0 bottom-0 top-6" />
++    </div>
++    <div className="pointer-events-auto absolute left-1/2 top-full mt-2 w-full -translate-x-1/2">
++      <NodeTitleCaption nodeId={node.id} label={data.label?.markdown} placeholder="Material" textClassName="text-center text-sm font-handwriting text-foreground" />
++    </div>
++  </div>
++}

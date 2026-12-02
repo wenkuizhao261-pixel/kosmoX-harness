@@ -1,0 +1,7 @@
+# Build and read back the manuscript
+
+Identify the project's real main document, bibliography backend, figure paths and publisher template. Preserve existing source and use a separate build directory. Resolve cited keys, figure labels and table references. For each quantitative claim changed, trace at least the decisive number back to its source version. For a caption-only edit use the existing figure.
+
+When commissioned for LaTeX and PDF, run the project's documented build. In a conventional latexmk project, run latexmk with the engine appropriate to the template and halt on errors. If latexmk is unavailable, use the project's installed TeX engine and BibTeX or Biber as required, then rerun the engine until cross-references settle. Read the final log for undefined citations, missing assets and unresolved references. Open the emitted PDF and inspect the affected pages, figure, references and overflow. Record the source revision, figure versions and actual PDF path. Report an unavailable compiler or asset as an unbuilt or partial delivery. Never substitute a file search or a successful exit alone for inspection.
+
+For a complete handoff give the editable sources, bibliography, required figures, build invocation and checked export. Retain records already used by the project and use the same figure versions in captions, callouts and export. A different requested format uses its matching exporter and its own read-back.

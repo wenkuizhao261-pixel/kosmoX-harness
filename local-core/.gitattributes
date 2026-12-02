@@ -1,0 +1,3 @@
+* text=auto eol=lf
+fixtures/uniform_*/*.json binary
+*.npz binary

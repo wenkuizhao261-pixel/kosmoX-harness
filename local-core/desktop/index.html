@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>KosmoX · 科研工作台</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="workbench.css">
+</head>
+<body>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <div id="shell" data-route="home">
+    <nav class="rail" aria-label="项目导航">
+      <div class="rail-brand"><span class="brand-mark" aria-hidden="true">K</span><strong class="brand-word">KosmoX</strong></div>
+      <div id="rail-home" class="rail-actions">
+        <button id="nav-home" type="button">工作台首页</button>
+        <button id="project-open" type="button">新建或打开项目</button>
+        <button id="example" type="button">打开研究样例</button>
+      </div>
+      <div class="rail-recent"><div class="rail-label">最近项目</div><div id="recent-tree"></div></div>
+      <div id="rail-current">
+        <div class="rail-label">当前项目的工作 <span id="work-count"></span></div>
+        <div id="work-list"></div>
+        <details class="rail-create"><summary>新建研究工作</summary><form id="work-create" class="stack">
+          <label for="new-title">工作标题</label><input id="new-title" required maxlength="240" placeholder="输入研究问题或标题"><button>创建 Work</button>
+        </form></details>
+        <details class="rail-guide"><summary>项目规范</summary><button id="guide-open" type="button">查看规范与 Skill</button><pre id="guide"></pre></details>
+      </div>
+      <div id="project-path" class="rail-path"></div>
+    </nav>
+    <main id="overview"><div id="home-content"></div></main>
+    <div id="studio">
+      <main class="studio-main" aria-label="当前研究工作">
+        <section id="welcome"><h1>打开研究项目</h1><p>选择本机项目目录，或打开研究样例。</p></section>
+        <div id="work-area" hidden>
+          <header class="studio-heading">
+            <div class="work-kicker"><span class="crumb-line" aria-hidden="true"></span>研究工作<span id="work-badge" class="work-badge"></span></div>
+            <h1 id="work-title"></h1><p id="work-focus"></p>
+            <details id="edit-details" class="work-editor"><summary>工作设置</summary>
+              <form id="work-edit" class="studio-form">
+                <label>工作标题<input id="edit-title" required maxlength="240"></label>
+                <label>当前目标<textarea id="focus" rows="2" maxlength="2000"></textarea></label>
+                <label>工作状态<select id="status"><option value="active">进行中</option><option value="paused">暂停</option><option value="completed">已完成</option><option value="archived">已归档</option></select></label>
+                <label>调整理由（可选）<input id="edit-reason" maxlength="2000"></label>
+                <label>相关运行（可选）<select id="edit-basis"><option value="">选择依据</option></select></label>
+                <button>保存设置</button>
+              </form>
+            </details>
+          </header>
+          <div class="studio-tabs" aria-label="工作内容" role="tablist">
+            <button id="tab-spectrum" type="button" role="tab" data-studio-tab="spectrum" aria-controls="panel-spectrum" aria-selected="true">图谱</button>
+            <button id="tab-activity" type="button" role="tab" data-studio-tab="activity" aria-controls="panel-activity" aria-selected="false">运行与记录</button>
+            <button id="tab-materials" type="button" role="tab" data-studio-tab="materials" aria-controls="panel-materials" aria-selected="false">材料</button>
+          </div>
+          <section id="panel-spectrum" class="studio-panel" data-studio-panel="spectrum" role="tabpanel" aria-labelledby="tab-spectrum">
+            <div class="object-head">
+              <div><h2>端口谱</h2><p class="object-type" id="spectrum-info"></p></div>
+              <button id="archive-open" type="button" class="quiet-button">登记归档</button>
+            </div>
+            <label class="spectrum-source"><span>输入版本</span><select id="spectrum" aria-label="输入谱版本"></select></label>
+            <div id="data-pane" hidden>
+              <figure id="direction-figure">
+                <div class="figure-head"><figcaption>谐波方向性 <i>D</i></figcaption><span class="figure-legend">双出射偏振合计</span></div>
+                <canvas id="direction-chart" tabindex="0" role="slider" aria-label="选择谐波，按左右方向键切换" aria-orientation="horizontal"></canvas>
+                <div class="readout"><span>选中读数</span><output id="chart-reading" for="harmonic" aria-live="polite"></output></div>
+              </figure>
+              <div class="spectrum-actions">
+                <div class="spectrum-selects"><label>谐波<select id="harmonic"></select></label><label>出射偏振<select id="polarization"><option value="all">TE + TM</option><option value="TE">TE</option><option value="TM">TM</option></select></label></div>
+                <div class="action-pair"><button id="pin" type="button">选区加入提问</button><button id="run" class="studio-primary" type="button">运行方向性分析</button></div>
+              </div>
+              <div class="table-scroll"><table class="spectrum-table"><caption>端口功率 <span>相对于入射功率</span></caption>
+                <thead><tr><th scope="col">谐波 <i>m</i></th><th scope="col">上侧功率</th><th scope="col">下侧功率</th><th scope="col">方向性 <i>D</i></th></tr></thead><tbody id="data-rows"></tbody>
+              </table></div>
+            </div>
+          </section>
+          <section id="panel-activity" class="studio-panel" data-studio-panel="activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
+            <section class="evolution"><h2>研究演化</h2><div id="evolution-list" aria-label="研究演化记录"></div></section>
+            <div class="object-head"><h2>运行历史</h2><button id="refresh" type="button" class="quiet-button">刷新</button></div>
+            <div id="run-list" class="record-list"></div>
+            <div id="run-detail" hidden>
+              <h3>运行收据</h3><pre id="receipt" class="record-preview"></pre>
+              <form id="feedback-form" class="inline-form"><input id="feedback-text" maxlength="2000" required aria-label="本次运行反馈" placeholder="记录结果的适用条件或局限"><button>保存反馈</button></form>
+              <details id="validation-details" class="record-fold"><summary>添加科研核验</summary><form id="validation-form" class="studio-form">
+                <label>判据与参照<textarea id="criterion" rows="2" maxlength="2000" required></textarea></label>
+                <label>实际观察<textarea id="observed" rows="2" maxlength="4000" required></textarea></label>
+                <label>判定<select id="verdict"><option value="undetermined">未确定</option><option value="passed">通过</option><option value="failed">不通过</option></select></label>
+                <label>适用范围与限制（可选）<input id="limitations" maxlength="2000"></label><button>保存核验</button>
+              </form></details><div id="validation-list" class="record-list" aria-live="polite"></div>
+            </div>
+            <div id="feedback-list" class="record-list"></div>
+            <div class="record-section"><h2>研究步骤</h2><div id="step-list" class="record-list"></div>
+              <details class="record-fold"><summary>添加步骤</summary><form id="step-form" class="studio-form">
+                <label>步骤标题<input id="step-title" maxlength="240" required></label><label>目标<input id="step-objective" maxlength="2000" required></label>
+                <label>结果（可选）<textarea id="step-outcome" rows="2" maxlength="4000"></textarea></label><button>保存步骤</button>
+              </form></details></div>
+            <div class="record-section"><h2>工作笔记</h2><div id="note-list" class="record-list"></div>
+              <form id="note-form" class="inline-form"><input id="note-text" maxlength="4000" required aria-label="工作笔记" placeholder="记下待查的问题或观察"><button>添加笔记</button></form></div>
+          </section>
+          <section id="panel-materials" class="studio-panel" data-studio-panel="materials" role="tabpanel" aria-labelledby="tab-materials" hidden>
+            <div class="object-head"><h2>研究材料</h2><button id="material-add" type="button">添加本地文件</button></div>
+            <div id="material-list" class="record-list"></div><pre id="material-preview" class="record-preview" hidden></pre>
+          </section>
+        </div>
+      </main>
+      <aside class="studio-agent" aria-label="研究助手">
+        <header class="agent-head"><div class="agent-title"><span class="agent-symbol" aria-hidden="true">✳</span><h2>研究助手</h2></div><button id="agent-open" type="button">新建会话</button></header>
+        <div class="agent-config"><label>运行时<select id="runtime"><option value="opencode">OpenCode</option><option value="codex">Codex</option></select></label>
+          <label>会话<select id="session"><option value="">选择以接续</option></select></label></div>
+        <p id="agent-status" role="status"></p>
+        <div id="messages" aria-label="会话消息" aria-live="polite"></div>
+        <div class="agent-dock">
+          <div id="selection-chip" hidden><span id="selection-text"></span><button id="unpin" type="button" aria-label="移除固定选区">移除</button></div>
+          <form id="agent-form" class="agent-composer"><label for="agent-input" class="wb-visually-hidden">给研究助手的消息</label>
+            <textarea id="agent-input" rows="3" placeholder="输入问题，或引用已选中的谐波…"></textarea><div class="composer-actions"><button id="agent-stop" type="button">停止回复</button><button id="agent-send" class="studio-primary">发送</button></div>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <script src="home.js"></script><script src="view.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kosmox-local-core"
+version = "0.1.8"
+description = "A local scientific project and versioned run recorder"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==2.2.6"]
+
+[project.scripts]
+kosmox = "kosmox.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["kosmox*"]
+
+[tool.setuptools.package-data]
+kosmox = ["resources/*.md", "domain_assets/*"]

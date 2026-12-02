@@ -1,0 +1,1 @@
+"""KosmoX local scientific workspace."""

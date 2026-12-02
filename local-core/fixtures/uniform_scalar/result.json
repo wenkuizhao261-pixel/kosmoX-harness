@@ -1,0 +1,1282 @@
+{
+  "allowed_uses": [
+    "finite_periodic_source",
+    "sideband_response_diagnostic",
+    "pump_energy_accounting"
+  ],
+  "artifacts": [
+    {
+      "path": "request.json",
+      "role": "request",
+      "sha256": "d2dee4492160e47fc5660b218a5746764dbde8037e0e86e27be9cf0a4dddd6e3"
+    },
+    {
+      "path": "arrays.npz",
+      "role": "fields_and_ports",
+      "sha256": "1a8ea932e7fbb48f43d20b653a39903cba8828914bad2ef890912c69357fd83f"
+    },
+    {
+      "path": "material.npz",
+      "role": "native_regional_material",
+      "sha256": "107bdf894713b39696097129dbd9c91b1acf492e4817c6e8840f6bf02ef7fcb6"
+    }
+  ],
+  "cache_reused": false,
+  "capability": "native_periodic_source_v1",
+  "errors": [],
+  "implementation": {
+    "source_hashes": {
+      "agent_periodic.py": "4a4260264520d33aaf564c83b841ec72b0c9a1b182fe04dcd66544fee578ded4",
+      "agent_static.py": "5f232749fa9aa64d8f79768092d6100cdcd77457fed989dc88ff347b50071478",
+      "analytic_field_frequency.py": "f443b3dbfa6353b543741d1bf290bcad1f2a36ac430683d99bc057ca1f288370",
+      "analytic_native_response.py": "d62e8137726f2710830f913ccfd7e5cf054939983b0a1df6aeb5b700bd49c78d",
+      "analytic_power.py": "a57655e009c2f61e679b39527bf1af262532b9cbcf52b5d078a39af28340aa43",
+      "artifacts.py": "a4ae0c517124076a7025a7bf24f050e1334745b2e6c19c3f6c58085cc3a4f949",
+      "green_scattering.py": "e7a2d83db33c28187c79ecafbebddad97b558e0c7b8d7cfe42717839283c5843",
+      "native_fourier_material.py": "0b2bdf5134c80c9823a0b21d9664a2b09986fd0f06073fa576c9bcd9c54b4c67",
+      "native_patterned_green.py": "0c9d316afaf69d79f3991717565073e7108a62736bf4ed4142f797e9ba87486d",
+      "native_periodic_model.py": "d0ea7426459e34dbeca9d5fdec19bd6a808dc47d70d189f8561696dacf7ad6a3",
+      "native_split_reference.py": "51c0a9b9e8e758c6e4e2c531420f5d4d67ee6ff788f2acd633207745ac282192",
+      "native_static_model.py": "966db9c19774d7ddb5ceecf978addc578fbc1d03b4158be0bdb17126c7ab9ba7",
+      "nested_spatial_completion.py": "dc4e9d434a32bb21fabeda6b96f950ccc774eec40964aa37e40306443802cf03",
+      "reference_runner.py": "45b31cbd5f1fad1913f19a1233af0c8160724b54852dd8dd776a8694ba1ab614",
+      "response_observables.py": "8ef36c91f81a514a0cdb3c504594b6d93697e4403f3c00c4cae7bb86cf93612d",
+      "slab_projection.py": "f1d29ec432da69d5695caaff7c2eceec4ffc61e45d1d140b5e60a33b93daa555",
+      "spatial_drive.py": "caaeef974e873ed376d4df7be4bf1d9ae3f21d4ceca598893175b3dcf22a722a"
+    },
+    "versions": {
+      "jsonschema": "4.23.0",
+      "legume-gme": "1.0.3",
+      "numpy": "2.1.3",
+      "scipy": "1.15.3"
+    }
+  },
+  "not_supported": [
+    "continuum-converged quantitative prediction",
+    "automatic mechanism/topology or causal-stability claim",
+    "unassembled dynamic spatial completion"
+  ],
+  "operation": "periodic_source",
+  "physical_model_id": "6ebddea312328a84cf7117ae21ae96137369590e6852d3c23f1e67fa40f0faa0",
+  "representation_id": "8a23efe715c51f69b2b132defb8d38a342c5ccd35a8c5d83e8dac41f7a9a5094",
+  "request_id": "679a8cfcb9f87e5150a5e3dbadf2049b38a7dd6b7c236b4c404efbe42efa2901",
+  "schema_version": 1,
+  "scope": "Explicit finite positive-frequency periodic source; no automatic space/time convergence or stable-causal response certificate.",
+  "status": "completed_with_limits",
+  "summary": {
+    "boundary_fraction_is_not_energy_or_error_bound": true,
+    "boundary_harmonic_L2_fraction": [
+      4.594392524479068e-08,
+      4.305299322218255e-08
+    ],
+    "dense_Sambe_materialized": false,
+    "dimensions": {
+      "G": 1,
+      "Sambe": 120,
+      "harmonics": 5,
+      "spatial": 24
+    },
+    "drive_omega": 0.13,
+    "frequency": 1.7,
+    "frequency_conversion_efficiency": [
+      0.0003094165617700654,
+      0.0003082713937529148
+    ],
+    "input_power": [
+      1.0,
+      1.0
+    ],
+    "inputs": [
+      {
+        "harmonic": 0,
+        "order": [
+          0,
+          0
+        ],
+        "polarization": "TE",
+        "side": "upper"
+      },
+      {
+        "harmonic": 0,
+        "order": [
+          0,
+          0
+        ],
+        "polarization": "TM",
+        "side": "upper"
+      }
+    ],
+    "iterations": [
+      6,
+      7
+    ],
+    "material_source_outside_field_ratio": [
+      0.0,
+      0.0
+    ],
+    "material_source_ratio_is_not_energy_error": true,
+    "matrix_action_scope": "Selected forcing residual, no full inverse/pole or causal stability certificate",
+    "model_descriptor": {
+      "basis_id": "2b8f9af7484d08eb672832997c760f8f1d39f610fc52f218e784910b2ef7675e",
+      "coefficient_units": "absolute_delta_epsilon_r",
+      "dense_Sambe_assembly": false,
+      "field_order": "(harmonic,z,G,Cartesian component)",
+      "geometry_id": "0daf674c2d46a331ab2b91a2af0aee50f7bd44b7d5e5be1195ea1aa8854b3f2f",
+      "material_numerical_fingerprint": "eb751b1ba36f3867989e18ec5963df1a5de8e3f6390dfc67e372bea426145cdb",
+      "native_reference_cache_hit": false,
+      "native_reference_manifest": {
+        "files": {
+          "native.pkl": {
+            "sha256": "2dc251d3e8dc59531c205d1582e2b7a29a79d0b58c33472925dd1ced92f68f39"
+          }
+        },
+        "key": "2b7056e6a2118cb961fa0d96eaae316c0b62b0dc33245576df4dfeaa7c154750",
+        "numpy_version": "2.1.3",
+        "reference_run_metadata": {
+          "basis_adapter": null,
+          "basis_identity_scope": "All retained eigenvectors with phases, complete guided/reciprocal coordinates and physical/reference inputs",
+          "config": {
+            "angles": null,
+            "compute_im": false,
+            "eig_sigma": 0.0,
+            "eig_solver": "eigh",
+            "eps_eff": "average",
+            "gmax": 1.1,
+            "gmode_compute": "exact",
+            "gmode_inds": [
+              0
+            ],
+            "gmode_step": 0.001,
+            "gmode_tol": 1e-12,
+            "kz_symmetry": null,
+            "numeig": 1,
+            "reference_eps": null,
+            "truncate_g": "abs",
+            "verbose": false
+          },
+          "config_id": "57f07fc3551ff0463936eaf73322c4ad16d156b7297738e7573b06918a310da4",
+          "elapsed_seconds": 0.006348800001433119,
+          "frequency_units": "f_a_over_c",
+          "full_basis_ids": [
+            "b063d6ffd4c52d95f89f0c18790912c1f54ed9e08a0ec5c55b753d322a2afc47"
+          ],
+          "kpoints_ka": [
+            [
+              -0.31
+            ],
+            [
+              -0.13
+            ]
+          ],
+          "legume_version": "1.0.3",
+          "native_coordinate_lineage": [
+            {
+              "dimension": 4,
+              "full_basis_id": "b063d6ffd4c52d95f89f0c18790912c1f54ed9e08a0ec5c55b753d322a2afc47",
+              "included_guided_modes": [
+                0
+              ],
+              "k_index": 0,
+              "reciprocal_indexes_per_guided_mode": [
+                [
+                  0,
+                  1,
+                  3,
+                  4
+                ]
+              ],
+              "retained_mode_indexes": [
+                0
+              ]
+            }
+          ],
+          "physical_description": {
+            "claddings": [
+              {
+                "class": "legume.phc.layer.ShapesLayer",
+                "lattice": {
+                  "class": "legume.phc.lattice.Lattice",
+                  "parameters": {
+                    "a1": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "integer": "1"
+                        },
+                        {
+                          "integer": "0"
+                        }
+                      ]
+                    },
+                    "a2": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "integer": "0"
+                        },
+                        {
+                          "integer": "1"
+                        }
+                      ]
+                    },
+                    "b1": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "real_hex": "0x1.921fb54442d18p+2"
+                        },
+                        {
+                          "real_hex": "0x0.0p+0"
+                        }
+                      ]
+                    },
+                    "b2": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "real_hex": "0x0.0p+0"
+                        },
+                        {
+                          "real_hex": "0x1.921fb54442d18p+2"
+                        }
+                      ]
+                    },
+                    "bz_area": {
+                      "real_hex": "0x1.3bd3cc9be45dep+5"
+                    },
+                    "ec_area": {
+                      "real_hex": "0x1.0000000000000p+0"
+                    },
+                    "type": "square"
+                  }
+                },
+                "parameters": {
+                  "d": {
+                    "real_hex": "0x1.2a05f20000000p+33"
+                  },
+                  "eps_avg": {
+                    "array_shape": [],
+                    "values": [
+                      {
+                        "real_hex": "0x1.0000000000000p+0"
+                      }
+                    ]
+                  },
+                  "eps_b": {
+                    "real_hex": "0x1.0000000000000p+0"
+                  },
+                  "layer_type": "shapes",
+                  "z_max": {
+                    "integer": "0"
+                  },
+                  "z_mid": {
+                    "real_hex": "-0x1.2a05f20000000p+32"
+                  },
+                  "z_min": {
+                    "real_hex": "-0x1.2a05f20000000p+33"
+                  }
+                },
+                "shapes": []
+              },
+              {
+                "class": "legume.phc.layer.ShapesLayer",
+                "lattice": {
+                  "class": "legume.phc.lattice.Lattice",
+                  "parameters": {
+                    "a1": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "integer": "1"
+                        },
+                        {
+                          "integer": "0"
+                        }
+                      ]
+                    },
+                    "a2": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "integer": "0"
+                        },
+                        {
+                          "integer": "1"
+                        }
+                      ]
+                    },
+                    "b1": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "real_hex": "0x1.921fb54442d18p+2"
+                        },
+                        {
+                          "real_hex": "0x0.0p+0"
+                        }
+                      ]
+                    },
+                    "b2": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "real_hex": "0x0.0p+0"
+                        },
+                        {
+                          "real_hex": "0x1.921fb54442d18p+2"
+                        }
+                      ]
+                    },
+                    "bz_area": {
+                      "real_hex": "0x1.3bd3cc9be45dep+5"
+                    },
+                    "ec_area": {
+                      "real_hex": "0x1.0000000000000p+0"
+                    },
+                    "type": "square"
+                  }
+                },
+                "parameters": {
+                  "d": {
+                    "real_hex": "0x1.2a05f20000000p+33"
+                  },
+                  "eps_avg": {
+                    "array_shape": [],
+                    "values": [
+                      {
+                        "real_hex": "0x1.70a3d70a3d70ap+0"
+                      }
+                    ]
+                  },
+                  "eps_b": {
+                    "real_hex": "0x1.70a3d70a3d70ap+0"
+                  },
+                  "layer_type": "shapes",
+                  "z_max": {
+                    "real_hex": "0x1.2a05f20000000p+33"
+                  },
+                  "z_mid": {
+                    "real_hex": "0x1.2a05f20000000p+32"
+                  },
+                  "z_min": {
+                    "real_hex": "0x1.999999999999ap-2"
+                  }
+                },
+                "shapes": []
+              }
+            ],
+            "lattice": {
+              "class": "legume.phc.lattice.Lattice",
+              "parameters": {
+                "a1": {
+                  "array_shape": [
+                    2
+                  ],
+                  "values": [
+                    {
+                      "integer": "1"
+                    },
+                    {
+                      "integer": "0"
+                    }
+                  ]
+                },
+                "a2": {
+                  "array_shape": [
+                    2
+                  ],
+                  "values": [
+                    {
+                      "integer": "0"
+                    },
+                    {
+                      "integer": "1"
+                    }
+                  ]
+                },
+                "b1": {
+                  "array_shape": [
+                    2
+                  ],
+                  "values": [
+                    {
+                      "real_hex": "0x1.921fb54442d18p+2"
+                    },
+                    {
+                      "real_hex": "0x0.0p+0"
+                    }
+                  ]
+                },
+                "b2": {
+                  "array_shape": [
+                    2
+                  ],
+                  "values": [
+                    {
+                      "real_hex": "0x0.0p+0"
+                    },
+                    {
+                      "real_hex": "0x1.921fb54442d18p+2"
+                    }
+                  ]
+                },
+                "bz_area": {
+                  "real_hex": "0x1.3bd3cc9be45dep+5"
+                },
+                "ec_area": {
+                  "real_hex": "0x1.0000000000000p+0"
+                },
+                "type": "square"
+              }
+            },
+            "layers": [
+              {
+                "class": "legume.phc.layer.ShapesLayer",
+                "lattice": {
+                  "class": "legume.phc.lattice.Lattice",
+                  "parameters": {
+                    "a1": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "integer": "1"
+                        },
+                        {
+                          "integer": "0"
+                        }
+                      ]
+                    },
+                    "a2": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "integer": "0"
+                        },
+                        {
+                          "integer": "1"
+                        }
+                      ]
+                    },
+                    "b1": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "real_hex": "0x1.921fb54442d18p+2"
+                        },
+                        {
+                          "real_hex": "0x0.0p+0"
+                        }
+                      ]
+                    },
+                    "b2": {
+                      "array_shape": [
+                        2
+                      ],
+                      "values": [
+                        {
+                          "real_hex": "0x0.0p+0"
+                        },
+                        {
+                          "real_hex": "0x1.921fb54442d18p+2"
+                        }
+                      ]
+                    },
+                    "bz_area": {
+                      "real_hex": "0x1.3bd3cc9be45dep+5"
+                    },
+                    "ec_area": {
+                      "real_hex": "0x1.0000000000000p+0"
+                    },
+                    "type": "square"
+                  }
+                },
+                "parameters": {
+                  "d": {
+                    "real_hex": "0x1.999999999999ap-2"
+                  },
+                  "eps_avg": {
+                    "array_shape": [],
+                    "values": [
+                      {
+                        "real_hex": "0x1.0000000000000p+2"
+                      }
+                    ]
+                  },
+                  "eps_b": {
+                    "real_hex": "0x1.0000000000000p+2"
+                  },
+                  "layer_type": "shapes",
+                  "z_max": {
+                    "real_hex": "0x1.999999999999ap-2"
+                  },
+                  "z_mid": {
+                    "real_hex": "0x1.999999999999ap-3"
+                  },
+                  "z_min": {
+                    "integer": "0"
+                  }
+                },
+                "shapes": []
+              }
+            ],
+            "other_phc_state": {
+              "class": "legume.phc.phc.PhotCryst",
+              "parameters": {}
+            },
+            "schema": "native-legume-physical-state-v1"
+          },
+          "physical_signature": "0daf674c2d46a331ab2b91a2af0aee50f7bd44b7d5e5be1195ea1aa8854b3f2f",
+          "physical_unchanged_after_reference_setup_and_run": true,
+          "reference_cladding_eps": [
+            1.0,
+            1.44
+          ],
+          "reference_description": {
+            "cladding_permittivities": [
+              1.0,
+              1.44
+            ],
+            "effective_layer_permittivities": [
+              4.0
+            ],
+            "finite_layer_thicknesses": [
+              0.4
+            ],
+            "guided_mode_compute": "exact",
+            "guided_root_step": 0.001,
+            "guided_root_tolerance": 1e-12
+          },
+          "reference_id": "4f4f82b72abb9f35a64d8899728a486b88de93ce105b3b355742e3b0f84c6995",
+          "reference_id_scope": "Effective guided stack and root-computation convention; independent of gmax, included guided families and retained output-mode count",
+          "reference_layer_eps": [
+            4.0
+          ],
+          "scope": "Native static Hermitian GME; optional radiation remains its native perturbative correction",
+          "status": "SUCCESS_NATIVE_REFERENCE_RUN_NOT_CONVERGENCE_CERTIFICATE"
+        },
+        "request": {
+          "config": {
+            "angles": null,
+            "compute_im": false,
+            "eig_sigma": 0.0,
+            "eig_solver": "eigh",
+            "eps_eff": "average",
+            "gmax": 1.1,
+            "gmode_compute": "exact",
+            "gmode_inds": [
+              0
+            ],
+            "gmode_step": 0.001,
+            "gmode_tol": 1e-12,
+            "kz_symmetry": null,
+            "numeig": 1,
+            "reference_eps": null,
+            "truncate_g": "abs",
+            "verbose": false
+          },
+          "gme_factory_id": null,
+          "kpoints_native_ka": [
+            [
+              -0.31
+            ],
+            [
+              -0.13
+            ]
+          ],
+          "legume_version": "1.0.3",
+          "physical_signature": "0daf674c2d46a331ab2b91a2af0aee50f7bd44b7d5e5be1195ea1aa8854b3f2f",
+          "schema": "sptc-native-solve-cache-v1"
+        },
+        "schema": "sptc-native-solve-cache-v1",
+        "scope": "Stored solve equals the request; says nothing about convergence",
+        "solve_seconds": 0.006353499979013577,
+        "status": "complete"
+      },
+      "physical_k_ka": [
+        0.31,
+        0.13
+      ],
+      "physical_material_id": "2c388cb373a7ae7ca2f6be52a7ac3bddf8ba0485b1714668b7ac600e60e1573e",
+      "physical_model_id": "6ebddea312328a84cf7117ae21ae96137369590e6852d3c23f1e67fa40f0faa0",
+      "physical_permittivity_lower_bounds": [
+        3.88
+      ],
+      "radiation": "actual native outgoing chart at each positive physical sideband; no added diagonal Q",
+      "reference_initialization_k_ka": [
+        0.31,
+        0.13
+      ],
+      "reference_mode_count_is_not_target_mode_truncation": true,
+      "representation_id": "8a23efe715c51f69b2b132defb8d38a342c5ccd35a8c5d83e8dac41f7a9a5094",
+      "static_bias_ownership": "p=0 modulation block added once"
+    },
+    "output_amplitudes": [
+      [
+        {
+          "im": -4.31429973962303e-05,
+          "re": 8.143339553273569e-05
+        },
+        {
+          "im": 3.546950466627383e-21,
+          "re": -9.105604182983729e-21
+        }
+      ],
+      [
+        {
+          "im": 5.505714157152952e-21,
+          "re": -1.0587911840678754e-21
+        },
+        {
+          "im": -4.6345730796547644e-05,
+          "re": 7.788979315210889e-05
+        }
+      ],
+      [
+        {
+          "im": -4.379633987487461e-05,
+          "re": 9.491511062142797e-05
+        },
+        {
+          "im": 9.648234664818515e-21,
+          "re": -3.3881317890172014e-21
+        }
+      ],
+      [
+        {
+          "im": 1.0270274485458392e-20,
+          "re": -1.588186776101813e-20
+        },
+        {
+          "im": -4.6126705759837845e-05,
+          "re": 8.964427661804674e-05
+        }
+      ],
+      [
+        {
+          "im": -0.00199300164462757,
+          "re": -0.008262460465409103
+        },
+        {
+          "im": -4.9593779061739285e-19,
+          "re": -1.8973538018496328e-19
+        }
+      ],
+      [
+        {
+          "im": -6.2172218328465645e-19,
+          "re": -5.963111948670274e-19
+        },
+        {
+          "im": -0.0017692096699063096,
+          "re": -0.00838186168375658
+        }
+      ],
+      [
+        {
+          "im": -0.004054416533029948,
+          "re": -0.007389315542231201
+        },
+        {
+          "im": -2.303929616531697e-19,
+          "re": 5.353248226647178e-19
+        }
+      ],
+      [
+        {
+          "im": 0.0,
+          "re": 3.1170812458958252e-19
+        },
+        {
+          "im": -0.003848504933835813,
+          "re": -0.0073590972559160256
+        }
+      ],
+      [
+        {
+          "im": 0.8287169477370526,
+          "re": 0.15418576821373514
+        },
+        {
+          "im": 2.752857078576476e-20,
+          "re": -1.0545594789648366e-17
+        }
+      ],
+      [
+        {
+          "im": -3.6538141332759034e-17,
+          "re": -8.470329472543003e-21
+        },
+        {
+          "im": 0.8387396980618274,
+          "re": 0.15797264144278164
+        }
+      ],
+      [
+        {
+          "im": 0.11503480425161322,
+          "re": -0.5252737206362156
+        },
+        {
+          "im": 5.798934590720581e-18,
+          "re": 2.414043899674756e-20
+        }
+      ],
+      [
+        {
+          "im": 5.015233146230005e-18,
+          "re": -3.993467088849684e-17
+        },
+        {
+          "im": 0.11216240940389886,
+          "re": -0.5085977609670608
+        }
+      ],
+      [
+        {
+          "im": -0.0027651283385409313,
+          "re": -0.008865367864892167
+        },
+        {
+          "im": 3.7608262858090935e-19,
+          "re": 1.9790924812596727e-18
+        }
+      ],
+      [
+        {
+          "im": -5.082197683525802e-19,
+          "re": 7.589415207398531e-19
+        },
+        {
+          "im": -0.0025795790286099597,
+          "re": -0.009011387922133598
+        }
+      ],
+      [
+        {
+          "im": -0.005349994903239658,
+          "re": -0.007157106517861882
+        },
+        {
+          "im": 7.995991022080595e-19,
+          "re": 4.607859233063394e-19
+        }
+      ],
+      [
+        {
+          "im": -2.303929616531697e-19,
+          "re": 7.115076756936123e-19
+        },
+        {
+          "im": -0.005174976696339694,
+          "re": -0.007157643480742187
+        }
+      ],
+      [
+        {
+          "im": -2.456491051639354e-05,
+          "re": 0.00010777268153618782
+        },
+        {
+          "im": 6.564505341220828e-21,
+          "re": 2.414043899674756e-20
+        }
+      ],
+      [
+        {
+          "im": 2.3928680759933985e-20,
+          "re": 8.893845946170154e-21
+        },
+        {
+          "im": -2.842333535933379e-05,
+          "re": 0.00010588358165578845
+        }
+      ],
+      [
+        {
+          "im": -2.053108922202272e-05,
+          "re": 0.00012889825407865223
+        },
+        {
+          "im": 1.5246593050577406e-20,
+          "re": 1.3234889800848443e-20
+        }
+      ],
+      [
+        {
+          "im": 1.545835128739098e-20,
+          "re": 1.6940658945086007e-21
+        },
+        {
+          "im": -2.363130922836002e-05,
+          "re": 0.00012586713920270572
+        }
+      ]
+    ],
+    "output_power": [
+      0.9999999349282664,
+      0.9999999964870031
+    ],
+    "outputs": [
+      {
+        "frequency": 1.44,
+        "harmonic": -2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.44,
+        "harmonic": -2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.44,
+        "harmonic": -2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.44,
+        "harmonic": -2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.5699999999999998,
+        "harmonic": -1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.5699999999999998,
+        "harmonic": -1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.5699999999999998,
+        "harmonic": -1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.5699999999999998,
+        "harmonic": -1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.7,
+        "harmonic": 0,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.7,
+        "harmonic": 0,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.7,
+        "harmonic": 0,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.7,
+        "harmonic": 0,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.83,
+        "harmonic": 1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.83,
+        "harmonic": 1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.83,
+        "harmonic": 1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.83,
+        "harmonic": 1,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.96,
+        "harmonic": 2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.96,
+        "harmonic": 2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "lower"
+      },
+      {
+        "frequency": 1.96,
+        "harmonic": 2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TE",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      },
+      {
+        "frequency": 1.96,
+        "harmonic": 2,
+        "order": [
+          0,
+          0
+        ],
+        "physical_momentum": [
+          0.31,
+          0.13
+        ],
+        "polarization": "TM",
+        "reciprocal_vector": [
+          -0.0,
+          -0.0
+        ],
+        "side": "upper"
+      }
+    ],
+    "preflight": {
+      "estimated_dense_Sambe_bytes": 230400,
+      "estimated_peak_bytes": 311264,
+      "is_conservative_workspace_estimate_not_a_memory_guarantee": true,
+      "physical_permittivity_lower_bounds": [
+        3.88
+      ],
+      "physical_sideband_frequencies": [
+        1.44,
+        1.5699999999999998,
+        1.7,
+        1.83,
+        1.96
+      ],
+      "reference_gmax": 1.1,
+      "reference_reciprocal_count_upper_bound": 25,
+      "selected_matrix_action_only": true
+    },
+    "pump_work": [
+      -6.50717338629031e-08,
+      -3.5129968853464264e-09
+    ]
+  },
+  "validation": {
+    "causal_stability": {
+      "meaning": "A forced periodic solution does not certify stable causal dynamics",
+      "status": "not_assessed",
+      "tolerance": null,
+      "value": null
+    },
+    "energy_balance": {
+      "meaning": "Outgoing minus incoming power equals actual modulation work",
+      "status": "passed",
+      "tolerance": 1e-08,
+      "value": 5.278987259974618e-16
+    },
+    "finite_equation": {
+      "meaning": "Residual of the supplied finite Maxwell equations",
+      "status": "passed",
+      "tolerance": 5e-11,
+      "value": 5.652327022190953e-13
+    },
+    "mechanism": {
+      "meaning": "Requires the corresponding physical controls",
+      "status": "not_assessed",
+      "tolerance": null,
+      "value": null
+    },
+    "output_replay": {
+      "meaning": "Observation map consistency",
+      "status": "passed",
+      "tolerance": 5e-11,
+      "value": 3.0753990617206116e-18
+    },
+    "spatial_convergence": {
+      "meaning": "Requires a separate observable-specific spatial study",
+      "status": "not_assessed",
+      "tolerance": null,
+      "value": null
+    },
+    "temporal_convergence": {
+      "meaning": "Requires independent harmonic refinement",
+      "status": "not_assessed",
+      "tolerance": null,
+      "value": null
+    },
+    "topology": {
+      "meaning": "Not assessed by a source solve",
+      "status": "not_assessed",
+      "tolerance": null,
+      "value": null
+    },
+    "wave_action_balance": {
+      "meaning": "Finite positive-frequency classical action-flux matrix",
+      "status": "passed",
+      "tolerance": 1e-08,
+      "value": 1.3551806091042842e-16
+    }
+  }
+}

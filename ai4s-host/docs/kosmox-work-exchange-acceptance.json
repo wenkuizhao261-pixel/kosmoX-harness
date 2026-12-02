@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "calls": 36,
+  "surface": "Local osd executable, core 0.1.4 and two disposable registered Works",
+  "checks": [
+    "Bundled skills and a scientific provider discovered",
+    "Two recorded scientific checks linked to the fixed candidate and adopter recovered original implementation after source edit",
+    "Pending below threshold and incomplete on absent or empty native export; one shared session sealed and independent read-only session omitted",
+    "Receiver retries returned the same receipt and every received object's full SHA-256 matched",
+    "Damaged material from the source was rejected and original receiver snapshot remained usable",
+    "Removing the actual linked Run receipt, fixed input member, or output prevented sealing. Restored evidence and every input/output member remained verifiable in the receiving Work."
+  ]
+}

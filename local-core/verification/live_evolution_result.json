@@ -1,0 +1,82 @@
+{
+  "surface": "Codex CLI over Work-bound MCP",
+  "data": "synthetic calibration",
+  "provider": "configured CLI provider",
+  "prompts": [
+    "What offset was measured at 20 degrees C in the calibration table?",
+    "Our earlier report says the offset remains below 0.5 mV over the entire operating range. The calibration table now includes the high-temperature reading. Please narrow our conclusion to what the measurements actually show, so the next researcher can see what changed and where to check it."
+  ],
+  "lookup": {
+    "calls": [
+      [
+        "js",
+        "failed"
+      ],
+      [
+        "js",
+        "failed"
+      ],
+      [
+        "kosmox_handoff",
+        "completed"
+      ],
+      [
+        "kosmox_material",
+        "completed"
+      ]
+    ],
+    "diagnostics": [
+      "project trust",
+      "sandbox"
+    ],
+    "exit_code": 0,
+    "value_and_unit": true,
+    "new_steps": 0,
+    "new_changes": 0
+  },
+  "revision": {
+    "calls": [
+      [
+        "kosmox_handoff",
+        "completed"
+      ],
+      [
+        "kosmox_evolution",
+        "completed"
+      ],
+      [
+        "kosmox_context",
+        "completed"
+      ],
+      [
+        "kosmox_begin_step",
+        "completed"
+      ],
+      [
+        "kosmox_material",
+        "completed"
+      ],
+      [
+        "kosmox_material",
+        "completed"
+      ],
+      [
+        "kosmox_record_change",
+        "completed"
+      ],
+      [
+        "kosmox_end_step",
+        "completed"
+      ]
+    ],
+    "diagnostics": [],
+    "exit_code": 0,
+    "qualified_answer": true,
+    "pinned_observation": true,
+    "links_earlier_judgment": true,
+    "bound_to_native_thread": true,
+    "no_invented_adoption": true,
+    "new_changes": 1
+  },
+  "passed": true
+}

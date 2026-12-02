@@ -1,0 +1,807 @@
+diff --git a/webui/src/features/board/harness/node-types/code-sandbox/view.tsx b/webui/src/features/board/harness/node-types/code-sandbox/view.tsx
+--- a/webui/src/features/board/harness/node-types/code-sandbox/view.tsx
++++ b/webui/src/features/board/harness/node-types/code-sandbox/view.tsx
+@@ -66,7 +66,7 @@
+   const label = data.label?.markdown
+ 
+   return (
+-    <div className="pointer-events-none relative h-full w-full select-none">
++    <div data-kosmox-dim0-node={String(id)} className="pointer-events-none relative h-full w-full select-none">
+       <button
+         ref={bodyRef}
+         type="button"
+diff --git a/webui/src/features/board/harness/node-types/sheet/view.tsx b/webui/src/features/board/harness/node-types/sheet/view.tsx
+--- a/webui/src/features/board/harness/node-types/sheet/view.tsx
++++ b/webui/src/features/board/harness/node-types/sheet/view.tsx
+@@ -151,6 +151,7 @@
+   return (
+     <div
+       ref={wrapRef}
++      data-kosmox-dim0-node={String(id)}
+       className="pointer-events-none relative h-full w-full select-none"
+     >
+       <div
+diff --git a/webui/src/features/board/persist/local/in-memory-engine.ts b/webui/src/features/board/persist/local/in-memory-engine.ts
+--- a/webui/src/features/board/persist/local/in-memory-engine.ts
++++ b/webui/src/features/board/persist/local/in-memory-engine.ts
+@@ -67,6 +67,13 @@
+ 
+ export class InMemoryEngine implements StorageEngine {
+   private data = new Map<Collection, Store>()
++
++  /** Versioned page archives retain out-of-line keys as well as values. */
++  protected exportRows(): [Collection, [Key, unknown][]][] {
++    return [...this.data].map(([collection, rows]) => [
++      collection, [...rows.values()].map(({key, value}) => [key, structuredClone(value)]),
++    ])
++  }
+ 
+ 
+   constructor() {
+diff --git a/webui/src/features/local-stores.ts b/webui/src/features/local-stores.ts
+--- a/webui/src/features/local-stores.ts
++++ b/webui/src/features/local-stores.ts
+@@ -47,8 +47,12 @@
+  * SQLite on the Tauri desktop build, IndexedDB in the browser. Concurrent
+  * callers await the same in-flight open.
+  */
+-const openEngine = (): Promise<StorageEngine> =>
+-  isTauri() ? SqliteEngine.open() : IndexedDbEngine.open()
++const openEngine = (): Promise<StorageEngine> => {
++  if (window.parent !== window && new URLSearchParams(location.search).has("workId")) {
++    return import("@/kosmox/workspace").then(m => m.openWorkEngine())
++  }
++  return isTauri() ? SqliteEngine.open() : IndexedDbEngine.open()
++}
+ 
+ 
+ export const getLocalStores = async (): Promise<LocalStores> => {
+diff --git a/webui/src/features/mini-app/runtime-target.ts b/webui/src/features/mini-app/runtime-target.ts
+--- a/webui/src/features/mini-app/runtime-target.ts
++++ b/webui/src/features/mini-app/runtime-target.ts
+@@ -23,7 +23,9 @@
+ // (best practice for untrusted code; see mini-app-archi.md). Cross-origin mode
+ // (with Vite HMR) is opt-in by setting VITE_MINI_APP_ORIGIN.
+ export const SINGLE_FRONTEND = RUNTIME_ORIGIN === ""
+-export const RUNTIME_PATH = SINGLE_FRONTEND ? "/mini-app/index.html" : `${RUNTIME_ORIGIN}/index.html`
++export const RUNTIME_PATH = SINGLE_FRONTEND
++  ? (window.parent !== window && new URLSearchParams(location.search).has("workId") ? "/dim0/mini-app/index.html" : "/mini-app/index.html")
++  : `${RUNTIME_ORIGIN}/index.html`
+ // postMessage target: an opaque iframe has no addressable origin → "*". The
+ // inbound guard (source === contentWindow) is the real boundary either way.
+ export const POST_TARGET = SINGLE_FRONTEND ? "*" : RUNTIME_ORIGIN
+diff --git a/webui/board.html b/webui/board.html
+new file mode 100644
+--- /dev/null
++++ b/webui/board.html
+@@ -0,0 +1,2 @@
++<!DOCTYPE html>
++<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dim0 · KosmoX</title></head><body><div id="root"></div><script type="module" src="/src/kosmox/embed.tsx"></script></body></html>
+diff --git a/webui/vite.kosmox.config.mjs b/webui/vite.kosmox.config.mjs
+new file mode 100644
+--- /dev/null
++++ b/webui/vite.kosmox.config.mjs
+@@ -0,0 +1,13 @@
++import path from "node:path"
++import {readFileSync} from "node:fs"
++import react from "@vitejs/plugin-react-swc"
++import tailwind from "@tailwindcss/vite"
++import {defineConfig} from "vite"
++const root = import.meta.dirname
++const routes = readFileSync(path.join(root,"src/routes/index.ts"),"utf8").split(/\r?\n/).filter(line=>/^export const \w+Url = "\//.test(line)).join("\n")
++export default defineConfig({
++  base:"./", define:{__APP_VERSION__:JSON.stringify("0.3.103")},
++  plugins:[{name:"embed-route-constants",enforce:"pre",resolveId(id){if(id==="@/routes")return "\0embed-routes"},load(id){if(id==="\0embed-routes")return routes}},react(),tailwind()],
++  resolve:{alias:{"@":path.join(root,"src")}},
++  build:{outDir:path.resolve(root,"../../../../outputs/dim0-native-board/board"),emptyOutDir:false,reportCompressedSize:false,rollupOptions:{input:path.join(root,"board.html")}},
++})
+diff --git a/webui/src/kosmox/embed.tsx b/webui/src/kosmox/embed.tsx
+new file mode 100644
+--- /dev/null
++++ b/webui/src/kosmox/embed.tsx
+@@ -0,0 +1,43 @@
++import {createRoot} from 'react-dom/client'
++import {useEffect} from 'react'
++import {createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider, useParams, useSearch} from '@tanstack/react-router'
++import {QueryClientProvider} from '@tanstack/react-query'
++import {queryClient} from '@/query-client'
++import {ThemeProvider} from '@/components/theme-provider'
++import {StyleDefaultsProvider} from '@/features/board/style-provider'
++import {Toaster} from '@/components/ui/sonner'
++import {HarnessCanvas} from '@/features/board/harness/canvas'
++import {NotesSearchDialog} from '@/features/board/local/notes-search-dialog'
++import {useBoardAppStore} from '@/features/board/harness/store/board-app-store'
++import {useHarnessSurfaceFromUrl} from '@/features/board/harness/hooks/use-surface-from-url'
++import {getLocalStores} from '@/features/local-stores'
++import {newLocalBoard} from '@/features/board/persist/local/board-registry'
++import {preloadCanvasFonts} from '@/fonts'
++import {workId,pageId,showError} from './workspace'
++import {MaterialBridge} from './material-bridge'
++import '@/index.css'
++
++function WorkBoard(){
++  const params=useParams({strict:false})
++  const rootId=useSearch({strict:false, select:(s:{root_id?:string})=>s.root_id})
++  const id=params.boardId
++  const setScope=useBoardAppStore(s=>s.setBoardScope)
++  useEffect(()=>{if(id)setScope({boardId:id,rootId:rootId||null})},[id,rootId,setScope])
++  useHarnessSurfaceFromUrl(true)
++  return <div data-kosmox-native-board="dim0" className="absolute inset-0 h-full w-full overflow-hidden bg-background"><div className="relative h-full w-full">
++     <HarnessCanvas local/><Outlet/><NotesSearchDialog boardId={id||''}/><MaterialBridge/>
++  </div></div>
++}
++async function start(){
++  const id="kx-"+encodeURIComponent(workId)+"."+encodeURIComponent(pageId)
++  const stores=await getLocalStores()
++  if(!await stores.boards.getBoard(id))await stores.boards.createBoard({...newLocalBoard(pageId),id})
++  const root=createRootRoute({component:Outlet})
++  const local=createRoute({getParentRoute:()=>root,path:'/local/$boardId',component:WorkBoard})
++  const children=['sheets','code-sandbox','widgets','mini-apps','applets'].map(key=>createRoute({getParentRoute:()=>local,path:key+'/$noteId',component:()=>null}))
++  const tree=root.addChildren([local.addChildren(children)])
++  const router=createRouter({routeTree:tree,history:createMemoryHistory({initialEntries:['/local/'+id]})})
++  preloadCanvasFonts()
++  createRoot(document.getElementById('root')!).render(<QueryClientProvider client={queryClient}><ThemeProvider><StyleDefaultsProvider><RouterProvider router={router}/><Toaster/></StyleDefaultsProvider></ThemeProvider></QueryClientProvider>)
++}
++start().catch(e=>showError(String(e?.message||e)))
+diff --git a/webui/src/kosmox/workspace.ts b/webui/src/kosmox/workspace.ts
+new file mode 100644
+--- /dev/null
++++ b/webui/src/kosmox/workspace.ts
+@@ -0,0 +1,97 @@
++import { InMemoryEngine } from "@/features/board/persist/local/in-memory-engine"
++import { getBoardPersistenceRef } from "@/features/board/persist/local/board-persistence-ref"
++import { COLLECTIONS } from "@/features/board/persist/local/schema"
++import type { Collection, Key, KeyRange, Txn } from "@/features/board/persist/local/engine"
++
++const query = new URLSearchParams(location.search)
++export const workId = query.get("workId") || ""
++export const pageId = query.get("pageId") || ""
++export const inHost = parent !== window
++const scope = {workId, pageId}
++const schema = "kosmox.dim0.archive/1"
++type Doc = {schema:string; workId:string; pageId:string; collections:[Collection, [Key, unknown][]][]}
++function send(type:string, payload:Record<string,unknown>={}) {
++  parent.postMessage({type:"kosmox.dim0."+type,...scope,...payload}, location.origin)
++}
++function rpc(type:string, reply:string, extra:Record<string,unknown> = {}):Promise<any> {
++  const requestId = crypto.randomUUID()
++  return new Promise((resolve,reject)=>{
++    const listener=(e:MessageEvent)=>{
++      const m=e.data
++      if(e.source!==parent || e.origin!==location.origin || m?.type!=="kosmox.dim0."+reply ||
++         m.workId!==workId || m.pageId!==pageId || m.requestId!==requestId) return
++      cleanup()
++      if(m.error) reject(Error(String(m.error)))
++      else resolve(m)
++    }
++    const cleanup=()=>{clearTimeout(timer);window.removeEventListener("message",listener)}
++    const timer=window.setTimeout(()=>{cleanup();reject(Error("科研工作区未回应画布存档请求"))},20000)
++    window.addEventListener("message",listener)
++    send(type,{requestId,...extra})
++  })
++}
++
++export class WorkEngine extends InMemoryEngine {
++  private revision=0
++  private pending=Promise.resolve()
++  private incremental=0
++  private committed=0
++  private initializing=true
++  async open(){
++    const result=await rpc("load","loaded")
++    if(!Number.isSafeInteger(result.revision) || result.revision<0) throw Error("无效的工作页修订号")
++    this.revision=result.revision
++    const doc=result.document as Doc|null
++    if(doc) {
++      if(doc.schema!==schema || doc.workId!==workId || doc.pageId!==pageId || !Array.isArray(doc.collections)) throw Error("画布存档与当前 Work 不匹配")
++      for(const [c,rows] of doc.collections) {
++        if(!(c in COLLECTIONS) || !Array.isArray(rows))throw Error("无法读取画布记录")
++        for(const [key,value] of rows)await super.put(c,value,key)
++      }
++    }
++    this.initializing=false
++  }
++  private changed(){
++    if(this.initializing)return this.pending
++    this.incremental++
++    this.pending=this.pending.then(async()=>{
++      const version=this.incremental
++      if(this.committed===version)return
++      const collections=this.exportRows()
++      const document:Doc={schema,...scope,collections}
++      const res=await rpc("save","saved",{expectedRevision:this.revision,document})
++      if(!Number.isSafeInteger(res.revision) || res.revision<=this.revision) throw Error("保存的画布修订号无效")
++      this.revision=res.revision; this.committed=version
++    })
++    void this.pending.catch(e=>showError(e.message))
++    return this.pending
++  }
++  async put<T>(collection:Collection,value:T,key?:Key){await super.put(collection,value,key);await this.changed()}
++  async delete(collection:Collection,key:Key|KeyRange){await super.delete(collection,key);await this.changed()}
++  async tx<R>(collections:Collection[],fn:(t:Txn)=>Promise<R>){
++    let wrote=false
++    const result=await super.tx(collections,raw=>fn({...raw,put:async(...a)=>{wrote=true;await raw.put(...a)},delete:async(...a)=>{wrote=true;await raw.delete(...a)}}))
++    if(wrote)await this.changed()
++    return result
++  }
++  async settle(){await getBoardPersistenceRef()?.flush();await this.pending}
++}
++
++export function showError(text:string){
++  let el=document.getElementById("kx-board-error")
++  if(!el){el=document.createElement("div");el.id="kx-board-error";el.setAttribute("role","alert");el.style.cssText="position:fixed;bottom:9px;left:9px;z-index:10000;background:#fff4e9;color:#873500;padding:8px;border-radius:5px";document.body.appendChild(el)}
++  el.textContent=text
++}
++export let currentEngine:WorkEngine|undefined
++export async function openWorkEngine(){
++  if(!workId || !pageId)throw Error("缺少 Work 或页的身份")
++  const engine=new WorkEngine()
++  await engine.open()
++  currentEngine=engine
++  window.addEventListener("message",async e=>{
++    const m=e.data
++    if(e.source!==parent || e.origin!==location.origin || m?.type!=="kosmox.dim0.flush" || m.workId!==workId || m.pageId!==pageId)return
++    try{await engine.settle();send("flushed",{requestId:m.requestId})}catch(error){send("flushed",{requestId:m.requestId,error:String(error)})}
++  })
++  return engine
++}
+diff --git a/webui/src/kosmox/material-bridge.tsx b/webui/src/kosmox/material-bridge.tsx
+new file mode 100644
+--- /dev/null
++++ b/webui/src/kosmox/material-bridge.tsx
+@@ -0,0 +1,529 @@
++import { useEffect } from "react"
++import { asNodeId, hitTestAny, screenToWorld, type CanvasStore, type Node } from "@canvas-harness/core"
++import { getCanvasStoreRef } from "@/features/board/harness/canvas-store-ref"
++import { useBoardAppStore } from "@/features/board/harness/store/board-app-store"
++import { getBoardPersistenceRef } from "@/features/board/persist/local/board-persistence-ref"
++import { createDefaultNote, type NoteProperties } from "@/features/board/types/note"
++import { noteToNode } from "@/features/board/harness/convert/note-to-node"
++
++const channel = "kosmox.dim0/v1"
++const query = new URLSearchParams(location.search)
++const workId = query.get("workId")
++const pageId = query.get("pageId") ?? "page-1"
++type Material = {
++  path: string
++  revision: string
++  mime: string
++  title?: string
++  language?: string
++  content?: string
++  url?: string
++  width?: number
++  height?: number
++}
++type Binding = {
++  objectId: string
++  sequence: number
++  path: string
++  revision: string
++  mime: string
++  width?: number
++  height?: number
++}
++type Message = {
++  channel: string
++  workId: string
++  pageId?: string
++  id: string
++  type: string
++  objectId?: string
++  sequence?: number
++  x?: number
++  y?: number
++  material: Material
++}
++type Envelope = { type: string; [key: string]: unknown }
++const metadata = (n: Node) =>
++  (n.data as { properties?: { kosmoxSource?: Binding } })?.properties?.kosmoxSource
++const noControls = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
++
++// Tables use the native Sheet/TipTap table. Pipe and markdown formatting in a cell are data.
++function markdownTable(source: string, separator: string) {
++  const records: string[][] = []
++  let row: string[] = [],
++    value = "",
++    quoted = false,
++    started = false
++  for (let i = source.charCodeAt(0) === 0xfeff ? 1 : 0; i < source.length; i++) {
++    started = true
++    const c = source[i]
++    if (c === '"') {
++      if (quoted && source[i + 1] === '"') {
++        value += '"'
++        i++
++      } else quoted = !quoted
++    } else if (!quoted && c === separator) {
++      row.push(value)
++      value = ""
++    } else if (!quoted && (c === "\r" || c === "\n")) {
++      if (c === "\r" && source[i + 1] === "\n") i++
++      row.push(value)
++      records.push(row)
++      row = []
++      value = ""
++      started = false
++    } else value += c
++  }
++  if (quoted) throw Error("CSV 含有未闭合的引号")
++  if (started) {
++    row.push(value)
++    records.push(row)
++  }
++  if (!records.length) throw Error("表格为空")
++  const cols = Math.min(12, Math.max(...records.slice(0, 101).map((r) => r.length)))
++  function escapeCell(s: string) {
++    return noControls(s)
++      .replace(/&/g, "&amp;")
++      .replace(/</g, "&lt;")
++      .replace(/>/g, "&gt;")
++      .replace(/([\\|*_~\x60[\]#!])/g, "\\$1")
++      .replace(/\r\n|\r|\n/g, " ↵ ")
++  }
++  const line = (r: string[]) =>
++    "| " + Array.from({ length: cols }, (_, i) => escapeCell(r[i] ?? "")).join(" | ") + " |"
++  const body = [
++    line(records[0]),
++    "| " + Array(cols).fill("---").join(" | ") + " |",
++    ...records.slice(1, 101).map(line),
++  ]
++  if (records.length > 101 || records.some((r) => r.length > cols))
++    body.push("", "\u2026 " + (records.length - 1) + " 行，完整内容见源文件。")
++  return body.join("\n")
++}
++function requireMaterial(m: Material) {
++  if (
++    !m ||
++    typeof m.path !== "string" ||
++    !m.path ||
++    /^(?:[\\/]|[A-Za-z]:)/.test(m.path) ||
++    m.path
++      .split(/[\\/]/)
++      .some((part) => !part || part === ".." || part === "." || part.toUpperCase() === "PRIVATE") ||
++    !/^[0-9a-f]{64}$/i.test(m.revision) ||
++    typeof m.mime !== "string"
++  )
++    throw Error("无效的工作区材料引用")
++}
++function imageSource(m: Material) {
++  if (!m.url) throw Error("图像缺少数据或工作区地址")
++  if (/^data:image\/(?:png|jpeg|svg\+xml|gif|webp|bmp|avif);base64,[a-z0-9+/=\s]+$/i.test(m.url))
++    return m.url
++  const u = new URL(m.url, location.href)
++  if (u.origin !== location.origin || !["https:", "http:", "tauri:"].includes(u.protocol))
++    throw Error("图像必须来自当前工作区")
++  return u.href
++}
++async function resolveImageSize(material: Material) {
++  if (!material.mime.startsWith("image/") || (material.width && material.height)) return
++  const image = new Image()
++  image.src = imageSource(material)
++  await image.decode()
++  material.width = image.naturalWidth
++  material.height = image.naturalHeight
++}
++function shapeFor(m: Material) {
++  const ext = m.path.split(".").pop()?.toLowerCase() || ""
++  if (m.mime.startsWith("image/")) return "image" as const
++  if (/^(csv|tsv)$/.test(ext) || /csv|tab-separated/.test(m.mime)) return "sheet" as const
++  if (ext === "md" || ext === "txt") return "sheet" as const
++  return "code-sandbox" as const
++}
++function freePosition(store: CanvasStore, w: number, h: number) {
++  const camera = store.getCamera(),
++    nodes = store.getAllNodes(),
++    gap = 28
++  const left = camera.x + 42 / camera.z,
++    top = camera.y + 76 / camera.z
++  const usable = Math.max(w, (window.innerWidth - 72) / camera.z)
++  let x = left,
++    y = top
++  for (let i = 0; i <= nodes.length * 2 + 2; i++) {
++    const hits = nodes.filter(
++      (n) => x < n.x + n.w + gap && x + w + gap > n.x && y < n.y + n.h + gap && y + h + gap > n.y,
++    )
++    if (!hits.length) return { x, y }
++    x = Math.max(...hits.map((n) => n.x + n.w + gap))
++    if (x + w > left + usable) {
++      x = left
++      y = Math.max(...hits.map((n) => n.y + n.h + gap))
++    }
++  }
++  return { x: left, y: Math.max(top, ...nodes.map((n) => n.y + n.h + gap)) }
++}
++function place(store: CanvasStore, message: Message) {
++  const m = message.material
++  requireMaterial(m)
++  const scope = useBoardAppStore.getState(),
++    objectId = message.objectId || message.id
++  if (!scope.boardId || !objectId || objectId.length > 500) throw Error("画布或材料身份无效")
++  const sequence = message.sequence ?? 1
++  if (!Number.isSafeInteger(sequence) || sequence < 1) throw Error("无效的图件版本")
++  const previous = store.getAllNodes().find((n) => metadata(n)?.objectId === objectId)
++  if (previous) {
++    const prior = metadata(previous)!
++    if (prior.sequence > sequence || (prior.sequence === sequence && prior.revision !== m.revision))
++      throw Error("较早的图件不能覆盖现在的版本")
++    if (prior.revision === m.revision && prior.sequence === sequence) return previous
++  }
++  const kind = shapeFor(m)
++  if (kind !== "image" && typeof m.content !== "string") throw Error("文件缺少原文")
++  if (m.content && m.content.length > 3 * 1024 * 1024) throw Error("当前原生预览最多读取 3 MiB 文本")
++  const note = createDefaultNote({ boardId: scope.boardId, nodeType: kind }),
++    props = note.properties
++  note.parentId = scope.rootId ?? undefined
++  note.label = { markdown: m.title || m.path.split(/[\\/]/).pop() || m.path }
++  const source: Binding = { objectId, sequence, path: m.path, revision: m.revision, mime: m.mime }
++  const width = m.width && m.width > 0 ? m.width : 500,
++    height = m.height && m.height > 0 ? m.height : 310
++  const ratio = Math.min(1, 480 / width, 365 / height)
++  const [w, h] =
++    kind === "image"
++      ? [Math.max(1, width * ratio), Math.max(1, height * ratio)]
++      : kind === "sheet"
++        ? [355, 270]
++        : [450, 270]
++  if (kind === "image") {
++    props.imageUrl = { type: "image", image: { url: imageSource(m) } }
++    if (m.width && m.height) {
++      source.width = m.width
++      source.height = m.height
++    }
++  } else if (kind === "code-sandbox") {
++    const languages: Record<string, string> = {
++      py: "python",
++      js: "javascript",
++      jsx: "jsx",
++      ts: "typescript",
++      tsx: "tsx",
++      rs: "rust",
++      cpp: "cpp",
++      json: "json",
++      sh: "bash",
++      ipynb: "json",
++      tex: "latex",
++      r: "r",
++      jl: "julia",
++    }
++    props.programmingLanguage = {
++      type: "text",
++      text: m.language || languages[m.path.split(".").pop()?.toLowerCase() || ""] || "text",
++    }
++    note.content = { markdown: m.content! }
++  } else {
++    note.content = {
++      markdown:
++        /\.(csv|tsv)$/i.test(m.path) || /csv|tab-separated/.test(m.mime)
++          ? markdownTable(
++              m.content!,
++              /\.tsv$/i.test(m.path) || m.mime.includes("tab-separated") ? "\t" : ",",
++            )
++          : m.content!,
++    }
++  }
++  Object.assign(props as NoteProperties, { kosmoxSource: source })
++  props.nodeSize = { type: "size", size: { width: w, height: h } }
++  const pos = freePosition(store, w, h)
++  if (Number.isFinite(message.x)) pos.x = message.x!
++  if (Number.isFinite(message.y)) pos.y = message.y!
++  props.nodePosition = { type: "position", position: pos }
++  props.nodeZIndex = { type: "number", number: store.getNodeCount() }
++  const raw = noteToNode(note)
++  if (previous) {
++    if (previous.type !== raw.type) throw Error("同一候选版本的材料类型应保持一致")
++    store.updateNode(previous.id, { content: raw.content, data: raw.data })
++    return store.getNode(previous.id)!
++  }
++  const nodeId = store.addNode(raw)
++  return store.getNode(nodeId)!
++}
++
++function sourceOf(n: Node) {
++  const b = metadata(n)
++  if (!b) return undefined
++  return { path: b.path, revision: b.revision, mime: b.mime }
++}
++function capture(
++  store: CanvasStore,
++  selector: { nodeId: string; value: Record<string, unknown> } | null,
++) {
++  const ids = store.getSelection()
++  const nodes = ids.flatMap((id) => {
++    const n = store.getNode(asNodeId(String(id)))
++    return n ? [n] : []
++  })
++  const selected = new Set(nodes.map((n) => String(n.id)))
++  const edges = store
++    .getAllEdges()
++    .filter(
++      (e) =>
++        ids.some((id) => String(id) === String(e.id)) ||
++        (selected.has(String(e.source.nodeId)) && selected.has(String(e.target.nodeId))),
++    )
++  return {
++    refs: nodes.map((n) => {
++      const range = selector?.nodeId === String(n.id) ? selector.value : undefined
++      const ref = {
++        nodeId: String(n.id),
++        nodeType: n.type,
++        material: sourceOf(n),
++        label: (n.data as any)?.label?.markdown,
++        selector: range,
++        text: range ? undefined : n.content?.slice(0, 16000),
++      }
++      return n.type === "ink"
++        ? { ...ref, ink: (n.data as any)?.ink, geometry: { x: n.x, y: n.y, w: n.w, h: n.h } }
++        : ref
++    }),
++    edges: edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.content })),
++  }
++}
++
++type Focus = { nodeId: string; value: Record<string, unknown> }
++function imageRegionPicker(setFocus: (focus: Focus) => void) {
++  let drag: {
++    id: string
++    initial: { x: number; y: number }
++    initialClient: { x: number; y: number }
++    width: number
++    height: number
++    project: (x: number, y: number) => { x: number; y: number }
++  } | null = null
++  let overlay: HTMLDivElement | null = null
++  function clear() {
++    drag = null
++    overlay?.remove()
++    overlay = null
++  }
++  const down = (e: PointerEvent) => {
++    if (
++      !e.altKey ||
++      e.button !== 0 ||
++      !(e.target instanceof Element) ||
++      !e.target.closest("[data-kosmox-native-board]")
++    )
++      return
++    const store = getCanvasStoreRef()
++    const rect = document.querySelector("[data-kosmox-native-board]")?.getBoundingClientRect()
++    if (!store || !rect) return
++    const camera = store.getCamera()
++    const world = (x: number, y: number) => screenToWorld({ x: x - rect.left, y: y - rect.top }, camera)
++    const pos = world(e.clientX, e.clientY),
++      hit = hitTestAny(store, pos, camera.z)
++    const n = hit && "nodeId" in hit ? store.getNode(hit.nodeId) : undefined
++    if (n?.type !== "image") return
++    const b = metadata(n)
++    if (!b?.width || !b?.height) return
++    const width = b.width,
++      height = b.height
++    const px = (x: number, y: number) => {
++      const cur = world(x, y),
++        dx = cur.x - n.x - n.w / 2,
++        dy = cur.y - n.y - n.h / 2
++      const localX = dx * Math.cos(n.angle) + dy * Math.sin(n.angle) + n.w / 2
++      const localY = -dx * Math.sin(n.angle) + dy * Math.cos(n.angle) + n.h / 2
++      return {
++        x: Math.round(Math.min(1, Math.max(0, localX / n.w)) * width),
++        y: Math.round(Math.min(1, Math.max(0, localY / n.h)) * height),
++      }
++    }
++    clear()
++    drag = {
++      id: String(n.id),
++      initial: px(e.clientX, e.clientY),
++      initialClient: { x: e.clientX, y: e.clientY },
++      width,
++      height,
++      project: px,
++    }
++    overlay = document.createElement("div")
++    overlay.style.cssText =
++      "position:fixed;pointer-events:none;z-index:10000;outline:1px dashed #5d61df;background:#6366f125;"
++    document.body.appendChild(overlay)
++    store.setSelection([n.id])
++    e.preventDefault()
++    e.stopImmediatePropagation()
++  }
++  const move = (e: PointerEvent) => {
++    if (!drag || !overlay) return
++    const a = drag.initialClient
++    Object.assign(overlay.style, {
++      left: Math.min(a.x, e.clientX) + "px",
++      top: Math.min(a.y, e.clientY) + "px",
++      width: Math.abs(a.x - e.clientX) + "px",
++      height: Math.abs(a.y - e.clientY) + "px",
++    })
++    e.stopImmediatePropagation()
++  }
++  const up = (e: PointerEvent) => {
++    if (!drag) return
++    const a = drag.initial,
++      b = drag.project(e.clientX, e.clientY)
++    if (a.x !== b.x && a.y !== b.y) {
++      setFocus({
++        nodeId: drag.id,
++        value: {
++          kind: "image-roi",
++          x: Math.min(a.x, b.x),
++          y: Math.min(a.y, b.y),
++          width: Math.abs(a.x - b.x),
++          height: Math.abs(a.y - b.y),
++          imageWidth: drag.width,
++          imageHeight: drag.height,
++        },
++      })
++    }
++    clear()
++    e.preventDefault()
++    e.stopImmediatePropagation()
++  }
++  window.addEventListener("pointerdown", down, true)
++  window.addEventListener("pointermove", move, true)
++  window.addEventListener("pointerup", up, true)
++  window.addEventListener("pointercancel", clear, true)
++  return () => {
++    clear()
++    window.removeEventListener("pointerdown", down, true)
++    window.removeEventListener("pointermove", move, true)
++    window.removeEventListener("pointerup", up, true)
++    window.removeEventListener("pointercancel", clear, true)
++  }
++}
++export function MaterialBridge() {
++  useEffect(() => {
++    if (!workId || window.parent === window) return
++    const parent = window.parent,
++      origin = location.origin
++    let alive = true,
++      announced = false,
++      queue = Promise.resolve()
++    let focus: Focus | null = null
++    const unbindImage = imageRegionPicker((value) => {
++      focus = value
++    })
++    const send = (out: Envelope) => {
++      if (alive) parent.postMessage({ channel, workId, pageId, ...out }, origin)
++    }
++    const ready = () =>
++      !!(getCanvasStoreRef() && getBoardPersistenceRef() && !useBoardAppStore.getState().isLoading)
++    const interval = window.setInterval(() => {
++      if (ready() && !announced) {
++        announced = true
++        send({ type: "ready" })
++      }
++    }, 100)
++    const clicked = (e: PointerEvent) => {
++      const point = e.target instanceof Element ? e.target : undefined
++      const cell = point?.closest<HTMLTableCellElement>("td,th")
++      const wrapper = point?.closest<HTMLElement>("[data-kosmox-dim0-node]")
++      if (!wrapper) return
++      const nodeId = wrapper.dataset.kosmoxDim0Node!
++      if (cell && getCanvasStoreRef()?.getNode(asNodeId(nodeId))) {
++        const tr = cell.parentElement as HTMLTableRowElement
++        focus = {
++          nodeId,
++          value: {
++            kind: "table-cell",
++            row: tr.rowIndex,
++            column: cell.cellIndex + 1,
++            text: cell.innerText.slice(0, 2000),
++          },
++        }
++        getCanvasStoreRef()?.setSelection([asNodeId(nodeId)])
++      } else if (wrapper) focus = null
++    }
++    const range = () => {
++      const el = document.activeElement
++      const surface = useBoardAppStore.getState().activeNodeSurface
++      if (
++        el instanceof HTMLTextAreaElement &&
++        surface?.kind === "code-sandbox" &&
++        el.selectionEnd > el.selectionStart
++      ) {
++        const nodeId = String(surface.nodeId),
++          start = el.selectionStart,
++          end = el.selectionEnd
++        focus = {
++          nodeId,
++          value: {
++            kind: "code-range",
++            start,
++            end,
++            startLine: el.value.slice(0, start).split("\n").length,
++            endLine: el.value.slice(0, end).split("\n").length,
++            text: el.value.slice(start, end).slice(0, 16000),
++          },
++        }
++        getCanvasStoreRef()?.setSelection([asNodeId(nodeId)])
++        return
++      }
++      const s = window.getSelection()
++      if (!s || s.isCollapsed || !s.anchorNode || !s.focusNode) return
++      const find = (n: globalThis.Node) =>
++        (n instanceof Element ? n : n.parentElement)?.closest<HTMLElement>("[data-kosmox-dim0-node]")
++      const a = find(s.anchorNode),
++        b = find(s.focusNode)
++      const nodeId = a?.dataset.kosmoxDim0Node,
++        txt = s.toString().slice(0, 16000)
++      if (nodeId && a === b && txt && !focus?.value?.kind?.toString().startsWith("table-")) {
++        focus = { nodeId, value: { kind: "text-selection", text: txt } }
++      }
++    }
++    const listen = (e: MessageEvent<Message>) => {
++      const m = e.data
++      if (
++        !m ||
++        m.channel !== channel ||
++        e.origin !== origin ||
++        e.source !== parent ||
++        m.workId !== workId ||
++        (m.pageId && m.pageId !== pageId)
++      )
++        return
++      if (m.type === "ping") {
++        if (ready()) send({ type: "ready", id: m.id })
++        return
++      }
++      if (typeof m.id !== "string" || !m.id || m.id.length > 500) return
++      queue = queue
++        .then(async () => {
++          if (!alive) return
++          const store = getCanvasStoreRef()
++          if (!ready() || !store) throw Error("画布还没有加载完成")
++          if (m.type === "put") {
++            requireMaterial(m.material)
++            await resolveImageSize(m.material)
++            const n = place(store, m)
++            await getBoardPersistenceRef()?.flush()
++            send({ type: "placed", id: m.id, nodeId: n.id, nodeType: n.type })
++          } else if (m.type === "capture") {
++            send({ type: "selection", id: m.id, ...capture(store, focus) })
++          }
++        })
++        .catch((err) =>
++          send({ type: "error", id: m.id, error: err instanceof Error ? err.message : "画布操作失败" }),
++        )
++    }
++    window.addEventListener("message", listen)
++    document.addEventListener("pointerup", clicked, true)
++    document.addEventListener("selectionchange", range)
++    return () => {
++      alive = false
++      clearInterval(interval)
++      unbindImage()
++      window.removeEventListener("message", listen)
++      document.removeEventListener("pointerup", clicked, true)
++      document.removeEventListener("selectionchange", range)
++    }
++  }, [])
++  return null
++}
+diff --git a/webui/kosmox-notices.mjs b/webui/kosmox-notices.mjs
+new file mode 100644
+--- /dev/null
++++ b/webui/kosmox-notices.mjs
+@@ -0,0 +1,21 @@
++import fs from "node:fs"
++import path from "node:path"
++const target=process.argv[2]
++const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"))
++const pieces=[fs.readFileSync("../LICENSE","utf8")]
++const notices=new Map()
++for(const [dir,meta] of Object.entries(lock.packages)){
++ if(!dir || meta.dev || !fs.existsSync(dir))continue
++ const names=fs.readdirSync(dir).filter(v=>/^(licen[cs]e|notice|copying|copyright)(\.|$)/i.test(v))
++ for(const f of names){
++   const candidate=path.join(dir,f)
++   if(!fs.statSync(candidate).isFile())continue
++   const text=fs.readFileSync(candidate,"utf8").trim()
++   if(!text)continue
++   const modules=notices.get(text)||[]
++   modules.push(dir.split("node_modules/").at(-1)+"@"+meta.version+" · "+f)
++   notices.set(text,modules)
++ }
++}
++for(const [text,modules] of notices)pieces.push(modules.join(", ")+"\n\n"+text)
++fs.mkdirSync(target,{recursive:true});fs.writeFileSync(path.join(target,"THIRD-PARTY-NOTICES.txt"),pieces.join("\n\n----------------\n\n")+"\n")

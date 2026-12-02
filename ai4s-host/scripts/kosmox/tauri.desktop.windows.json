@@ -1,0 +1,7 @@
+{
+  "identifier": "com.kosmox.ai4s.desktop",
+  "productName": "KosmoX",
+  "app": {
+    "macOSPrivateApi": true
+  }
+}
